@@ -3,7 +3,7 @@
 
 package eu.webeid.example.security;
 
-import eu.webeid.example.security.dto.AuthTokenDTO;
+import eu.webeid.example.config.WebEidMobileProperties;
 import eu.webeid.security.authtoken.WebEidAuthToken;
 import eu.webeid.security.challenge.ChallengeNonceStore;
 import eu.webeid.security.exceptions.AuthTokenException;
@@ -21,6 +21,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 
 import javax.security.auth.x500.X500Principal;
 import java.security.cert.CertificateEncodingException;
@@ -30,35 +31,39 @@ import java.util.List;
  * Validates the Web eID authentication token supplied in AuthTokenDTO.
  */
 @Component
-public class AuthTokenDTOAuthenticationProvider implements AuthenticationProvider {
+public class WebEidAuthenticationProvider implements AuthenticationProvider {
     public static final String ROLE_USER = "ROLE_USER";
     private static final GrantedAuthority USER_ROLE = new SimpleGrantedAuthority(ROLE_USER);
 
-    private static final Logger LOG = LoggerFactory.getLogger(AuthTokenDTOAuthenticationProvider.class);
+    private static final Logger LOG = LoggerFactory.getLogger(WebEidAuthenticationProvider.class);
 
     private final AuthTokenValidator tokenValidator;
     private final ChallengeNonceStore challengeNonceStore;
+    private final boolean requireSigningCert;
 
-    public AuthTokenDTOAuthenticationProvider(AuthTokenValidator tokenValidator, ChallengeNonceStore challengeNonceStore) {
+    public WebEidAuthenticationProvider(AuthTokenValidator tokenValidator, ChallengeNonceStore challengeNonceStore, WebEidMobileProperties webEidMobileProperties) {
         this.tokenValidator = tokenValidator;
         this.challengeNonceStore = challengeNonceStore;
+        this.requireSigningCert = webEidMobileProperties.requestSigningCert();
     }
 
     @Override
     public Authentication authenticate(Authentication auth) throws AuthenticationException {
         LOG.info("authenticate(): {}", auth);
 
-        if (!(auth.getCredentials() instanceof AuthTokenDTO credentials) || credentials.token() == null) {
+        if (!(auth.getCredentials() instanceof WebEidAuthToken authToken)) {
             throw new AuthenticationServiceException("Authentication token is missing");
         }
-        final WebEidAuthToken authToken = credentials.token();
 
         final List<GrantedAuthority> authorities = List.of(USER_ROLE);
 
         try {
             final String nonce = challengeNonceStore.getAndRemove().getBase64EncodedNonce();
             final ValidationInfo validationInfo = tokenValidator.validate(authToken, nonce);
-            return WebEidAuthentication.fromCertificate(validationInfo.subjectCertificate(), authorities);
+            final var signingCertificate = requireSigningCert && !CollectionUtils.isEmpty(authToken.unverifiedSigningCertificates())
+                ? authToken.unverifiedSigningCertificates().getFirst() // NOTE: Handling multiple signing certificates is out of scope of this example.
+                : null;
+            return WebEidAuthentication.fromCertificate(validationInfo.subjectCertificate(), signingCertificate, authorities);
         } catch (UserCertificateDisallowedPolicyException e) {
             logAllowedCertificatePolicyConfiguration(e);
             throw new AuthenticationServiceException("Web eID token validation failed", e);

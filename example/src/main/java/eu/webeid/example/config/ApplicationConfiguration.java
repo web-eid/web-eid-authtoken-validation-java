@@ -3,15 +3,19 @@
 
 package eu.webeid.example.config;
 
-import eu.webeid.example.security.AuthTokenDTOAuthenticationProvider;
 import eu.webeid.example.security.WebEidAjaxLoginProcessingFilter;
+import eu.webeid.example.security.WebEidAuthenticationProvider;
+import eu.webeid.example.security.WebEidChallengeNonceFilter;
+import eu.webeid.example.security.WebEidMobileAuthInitFilter;
+import eu.webeid.example.security.ui.WebEidLoginPageGeneratingFilter;
+import eu.webeid.security.challenge.ChallengeNonceGenerator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -31,24 +35,28 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.thymeleaf.ITemplateEngine;
 
 import java.util.function.Supplier;
 
 @Configuration
+@ConfigurationPropertiesScan
 @EnableWebSecurity
 @EnableMethodSecurity(securedEnabled = true)
-public class ApplicationConfiguration implements WebMvcConfigurer {
+public class ApplicationConfiguration {
 
     private static final String CSRF_COOKIE_NAME = "WEBEID-XSRF-TOKEN";
 
     @Bean
     public SecurityFilterChain filterChain(
         HttpSecurity http,
-        AuthTokenDTOAuthenticationProvider authTokenDTOAuthenticationProvider,
+        WebEidAuthenticationProvider webEidAuthenticationProvider,
         AuthenticationConfiguration authConfig,
-        YAMLConfig validationConfig,
+        ChallengeNonceGenerator challengeNonceGenerator,
+        ObjectProvider<ITemplateEngine> templateEngineProvider,
+        WebEidMobileProperties webEidMobileProperties,
+        WebEidAuthTokenProperties webEidAuthTokenProperties,
         CsrfConfigurationProperties csrfConfig,
         ServerProperties serverConfig
     ) throws Exception {
@@ -59,35 +67,42 @@ public class ApplicationConfiguration implements WebMvcConfigurer {
                     .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
                 .cors(Customizer.withDefaults());
         }
+        http.addFilterBefore(new WebEidChallengeNonceFilter("/auth/challenge", challengeNonceGenerator),
+            UsernamePasswordAuthenticationFilter.class);
+        // Mobile authentication adds two endpoints to the standard Web eID filter chain.
+        if (webEidMobileProperties.enabled()) {
+            http
+                .addFilterBefore(new WebEidMobileAuthInitFilter("/auth/mobile/init", "/auth/mobile/login",
+                    challengeNonceGenerator, webEidMobileProperties, webEidAuthTokenProperties), WebEidChallengeNonceFilter.class)
+                .addFilterBefore(new WebEidLoginPageGeneratingFilter("/auth/mobile/login", "/auth/login",
+                    templateEngineProvider.getObject(), csrfConfig.isUseSpaConfiguration()), UsernamePasswordAuthenticationFilter.class);
+        }
         return http
-                .authenticationProvider(authTokenDTOAuthenticationProvider)
-                .addFilterBefore(new WebEidAjaxLoginProcessingFilter("/auth/login", authConfig.getAuthenticationManager()),
-                        UsernamePasswordAuthenticationFilter.class)
-                .logout(logout -> logout
-                    .deleteCookies(StringUtils.defaultIfBlank(serverConfig.getServlet().getSession().getCookie().getName(), "JSESSIONID"))
-                    .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
-                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .build();
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/css/**", "/files/**", "/img/**", "/js/**", "/scripts/**").permitAll()
+                .requestMatchers("/").permitAll()
+                .anyRequest().authenticated()
+            )
+            .authenticationProvider(webEidAuthenticationProvider)
+            .addFilterBefore(new WebEidAjaxLoginProcessingFilter("/auth/login", authConfig.getAuthenticationManager()), UsernamePasswordAuthenticationFilter.class)
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .logout(l -> l.deleteCookies(StringUtils.defaultIfBlank(serverConfig.getServlet().getSession().getCookie().getName(), "JSESSIONID"))
+                .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
+            .headers(h -> h.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
+            .build();
     }
 
     @ConditionalOnProperty(name = "web-eid-auth-token.csrf.use-spa-configuration", havingValue = "true")
     @Bean
-    public WebMvcConfigurer corsConfigurer(YAMLConfig config) {
+    public WebMvcConfigurer corsConfigurer(WebEidAuthTokenProperties config) {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/**")
-                    .allowedOrigins(config.getCorsAllowedOrigin())
+                    .allowedOrigins(config.validation().corsAllowedOrigin())
                     .allowCredentials(true);
             }
         };
-    }
-
-    @Override
-    public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("index");
-        registry.addViewController("/welcome").setViewName("welcome");
     }
 
     private CookieCsrfTokenRepository createDefaultCsrfTokenRepository(String cookieDomain) {

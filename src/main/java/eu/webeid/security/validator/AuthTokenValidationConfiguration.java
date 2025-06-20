@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Stores configuration parameters for {@link AuthTokenValidatorImpl}.
+ * Stores configuration parameters for {@link AuthTokenValidatorManager}.
  */
 public final class AuthTokenValidationConfiguration {
 
@@ -58,15 +58,15 @@ public final class AuthTokenValidationConfiguration {
         this.siteOrigin = siteOrigin;
     }
 
-    URI getSiteOrigin() {
+    public URI getSiteOrigin() {
         return siteOrigin;
     }
 
-    Collection<X509Certificate> getTrustedCACertificates() {
+    public Collection<X509Certificate> getTrustedCACertificates() {
         return trustedCACertificates;
     }
 
-    Map<X500Principal, Set<ASN1ObjectIdentifier>> getAllowedSubjectCertificatePolicies() {
+    public Map<X500Principal, Set<ASN1ObjectIdentifier>> getAllowedSubjectCertificatePolicies() {
         return allowedSubjectCertificatePolicies;
     }
 
@@ -92,7 +92,7 @@ public final class AuthTokenValidationConfiguration {
         return disallowedSubjectCertificatePolicies;
     }
 
-    boolean allowUnlistedIssuers() {
+    public boolean allowUnlistedIssuers() {
         return allowUnlistedIssuers;
     }
 
@@ -108,7 +108,7 @@ public final class AuthTokenValidationConfiguration {
         isUserCertificateRevocationCheckEnabled = false;
     }
 
-    boolean isPlatformOcspNonceEnabled() {
+    public boolean isPlatformOcspNonceEnabled() {
         return platformOcspNonceEnabled;
     }
 
@@ -150,7 +150,7 @@ public final class AuthTokenValidationConfiguration {
         validateRevocationConfiguration();
     }
 
-    AuthTokenValidationConfiguration copy() {
+    public AuthTokenValidationConfiguration copy() {
         return new AuthTokenValidationConfiguration(this);
     }
 

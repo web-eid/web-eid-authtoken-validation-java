@@ -279,8 +279,8 @@ public class AuthTokenValidatorBuilderTest {
     private static AuthTokenValidationConfiguration captureBuiltConfiguration(
             AuthTokenValidatorBuilder builder) throws Exception {
         final AtomicReference<AuthTokenValidationConfiguration> capturedConfiguration = new AtomicReference<>();
-        try (MockedConstruction<AuthTokenValidatorImpl> ignored = mockConstruction(
-                AuthTokenValidatorImpl.class,
+        try (MockedConstruction<AuthTokenValidatorManager> ignored = mockConstruction(
+                AuthTokenValidatorManager.class,
                 (mock, context) -> capturedConfiguration.set(
                     (AuthTokenValidationConfiguration) context.arguments().get(0)
                 ))) {
