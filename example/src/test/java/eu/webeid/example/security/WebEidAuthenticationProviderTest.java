@@ -3,8 +3,9 @@
 
 package eu.webeid.example.security;
 
-import eu.webeid.example.security.dto.AuthTokenDTO;
+import eu.webeid.example.config.WebEidMobileProperties;
 import eu.webeid.example.testutil.ObjectMother;
+import eu.webeid.security.authtoken.WebEidAuthToken;
 import eu.webeid.security.challenge.ChallengeNonce;
 import eu.webeid.security.challenge.ChallengeNonceStore;
 import eu.webeid.security.exceptions.UserCertificateDisallowedPolicyException;
@@ -29,7 +30,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(OutputCaptureExtension.class)
-class AuthTokenDTOAuthenticationProviderTest {
+class WebEidAuthenticationProviderTest {
 
     private static final X500Principal CERTIFICATE_ISSUER = new X500Principal("CN=Example CA");
     private static final ASN1ObjectIdentifier CERTIFICATE_POLICY = new ASN1ObjectIdentifier("1.2.3");
@@ -59,14 +60,14 @@ class AuthTokenDTOAuthenticationProviderTest {
             UserCertificateDisallowedPolicyException validationException) throws Exception {
         final AuthTokenValidator tokenValidator = mock(AuthTokenValidator.class);
         final ChallengeNonceStore challengeNonceStore = mock(ChallengeNonceStore.class);
-        final AuthTokenDTO credentials = ObjectMother.mockAuthToken();
+        final WebEidAuthToken credentials = ObjectMother.VALID_AUTH_TOKEN;
         when(challengeNonceStore.getAndRemove()).thenReturn(
             new ChallengeNonce("nonce", ZonedDateTime.now().plusMinutes(1))
         );
         when(tokenValidator.validate(any(), eq("nonce"))).thenThrow(validationException);
 
-        final AuthTokenDTOAuthenticationProvider provider =
-            new AuthTokenDTOAuthenticationProvider(tokenValidator, challengeNonceStore);
+        final WebEidAuthenticationProvider provider =
+            new WebEidAuthenticationProvider(tokenValidator, challengeNonceStore, mock(WebEidMobileProperties.class));
 
         assertThatThrownBy(() -> provider.authenticate(
             new UsernamePasswordAuthenticationToken("user", credentials)

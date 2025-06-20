@@ -207,7 +207,7 @@ public class AuthTokenValidatorBuilder {
             configurationSnapshot.setAllowUnlistedIssuers(true);
         }
         configurationSnapshot.validate();
-        return new AuthTokenValidatorImpl(configurationSnapshot);
+        return new AuthTokenValidatorManager(configurationSnapshot);
     }
 
 }

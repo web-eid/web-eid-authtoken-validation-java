@@ -20,20 +20,20 @@ class WebEidAuthenticationTest {
     @Test
     void whenOrganizationCertificate_thenSucceeds() throws Exception {
         final X509Certificate certificate = CertificateLoader.decodeCertificateFromBase64(ORGANIZATION_CERT);
-        final Authentication authentication = WebEidAuthentication.fromCertificate(certificate, Collections.emptyList());
+        final Authentication authentication = WebEidAuthentication.fromCertificate(certificate, null, Collections.emptyList());
         assertThat(authentication.getPrincipal()).isEqualTo("Testijad.ee isikutuvastus");
     }
 
     @Test
     void whenComparedWithAnotherAuthenticationType_thenReturnsFalse() throws Exception {
         final X509Certificate certificate = CertificateLoader.decodeCertificateFromBase64(ORGANIZATION_CERT);
-        final Authentication authentication = WebEidAuthentication.fromCertificate(certificate, Collections.emptyList());
+        final Authentication authentication = WebEidAuthentication.fromCertificate(certificate, null, Collections.emptyList());
         final Authentication other = new PreAuthenticatedAuthenticationToken(
                 authentication.getPrincipal(), authentication.getCredentials(), Collections.emptyList());
 
         assertThat(authentication.equals(other)).isFalse();
         assertThat(authentication.equals(null)).isFalse();
-        assertThat(authentication).isEqualTo(WebEidAuthentication.fromCertificate(certificate, Collections.emptyList()));
+        assertThat(authentication).isEqualTo(WebEidAuthentication.fromCertificate(certificate, null, Collections.emptyList()));
     }
 
 }
