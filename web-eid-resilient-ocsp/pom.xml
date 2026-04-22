@@ -52,6 +52,13 @@
             <artifactId>resilience4j-vavr</artifactId>
             <version>${resilience4j.version}</version>
         </dependency>
+        <dependency>
+            <groupId>eu.webeid.security</groupId>
+            <artifactId>authtoken-validation</artifactId>
+            <version>${project.parent.version}</version>
+            <classifier>tests</classifier>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
 </project>

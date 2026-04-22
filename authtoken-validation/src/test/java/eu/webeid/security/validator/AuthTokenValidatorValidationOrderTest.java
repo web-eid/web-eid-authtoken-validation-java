@@ -3,9 +3,9 @@
 
 package eu.webeid.security.validator;
 
-import eu.webeid.ocsp.exceptions.UserCertificateRevokedException;
 import eu.webeid.security.authtoken.WebEidAuthToken;
 import eu.webeid.security.certificate.CertificateData;
+import eu.webeid.security.exceptions.CertificateRevokedException;
 import eu.webeid.security.testutil.AuthTokenValidators;
 import eu.webeid.security.util.DateAndTime;
 import eu.webeid.security.validator.revocationcheck.CertificateRevocationChecker;
@@ -50,7 +50,9 @@ class AuthTokenValidatorValidationOrderTest {
     @Test
     void whenRevocationCheckFails_thenSignatureIsNotValidated() throws Exception {
         CertificateRevocationChecker checker = mock(CertificateRevocationChecker.class);
-        when(checker.validateCertificateNotRevoked(any(), any())).thenThrow(new UserCertificateRevokedException());
+        CertificateRevokedException exception = new CertificateRevokedException(mock(X509Certificate.class), null);
+        when(checker.validateCertificateNotRevoked(any(), any()))
+            .thenThrow(exception);
         AuthTokenValidator validator = AuthTokenValidators.getDefaultAuthTokenValidatorBuilder()
             .withCertificateRevocationChecker(checker)
             .build();
@@ -59,7 +61,7 @@ class AuthTokenValidatorValidationOrderTest {
         // An invalid challenge nonce would fail signature validation, so getting the revocation
         // failure instead shows that revocation is checked first.
         assertThatThrownBy(() -> validator.validate(token, "invalidToken"))
-            .isInstanceOf(UserCertificateRevokedException.class);
+            .isInstanceOf(CertificateRevokedException.class);
     }
 
     @Test
