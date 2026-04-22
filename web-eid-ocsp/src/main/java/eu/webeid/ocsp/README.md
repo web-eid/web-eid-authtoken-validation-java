@@ -72,6 +72,7 @@ import eu.webeid.ocsp.OcspCertificateRevocationChecker;
 import eu.webeid.ocsp.client.OcspClientImpl;
 import eu.webeid.ocsp.service.AiaOcspServiceConfiguration;
 import eu.webeid.ocsp.service.OcspServiceProvider;
+import eu.webeid.ocsp.service.OcspServiceProviderImpl;
 import eu.webeid.security.certificate.CertificateValidator;
 import eu.webeid.security.validator.AuthTokenValidator;
 import eu.webeid.security.validator.AuthTokenValidatorBuilder;
@@ -86,7 +87,7 @@ AiaOcspServiceConfiguration aiaConfiguration = new AiaOcspServiceConfiguration(
     OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE,
     true // Require the Key Usage extension in responder certificates.
 );
-OcspServiceProvider services = new OcspServiceProvider(null, aiaConfiguration);
+OcspServiceProvider services = new OcspServiceProviderImpl(null, aiaConfiguration);
 OcspCertificateRevocationChecker checker = new OcspCertificateRevocationChecker(
     OcspClientImpl.build(Duration.ofSeconds(5)),
     services,
@@ -128,7 +129,7 @@ DesignatedOcspServiceConfiguration designated = new DesignatedOcspServiceConfigu
     OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE,
     true // Require the Key Usage extension in responder certificates.
 );
-OcspServiceProvider services = new OcspServiceProvider(designated, aiaConfiguration);
+OcspServiceProvider services = new OcspServiceProviderImpl(designated, aiaConfiguration);
 ```
 
 The provider selects the designated service only when the validated direct issuer certificate equals one of its configured `supportedIssuers`. Supply the same encoded issuer certificates that validation may select as direct issuers; a reissued CA certificate with the same name and key does not match. On a mismatch, the provider uses the certificate's AIA OCSP URL. The designated responder certificate is pinned locally and need not be issued by the CAs it serves.
@@ -162,7 +163,7 @@ FallbackOcspServiceConfiguration fallback = new FallbackOcspServiceConfiguration
     OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE,
     true // Require the Key Usage extension in responder certificates.
 );
-OcspServiceProvider services = new OcspServiceProvider(null, aiaConfiguration, List.of(fallback));
+OcspServiceProvider services = new OcspServiceProviderImpl(null, aiaConfiguration, List.of(fallback));
 ResilientOcspCertificateRevocationChecker checker = new ResilientOcspCertificateRevocationChecker(
     OcspClientImpl.build(Duration.ofSeconds(5)),
     services,

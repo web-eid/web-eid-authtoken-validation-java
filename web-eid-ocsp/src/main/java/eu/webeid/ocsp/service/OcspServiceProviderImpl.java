@@ -11,17 +11,17 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
-public class OcspServiceProvider {
+public class OcspServiceProviderImpl implements OcspServiceProvider {
 
     private final DesignatedOcspService designatedOcspService;
     private final AiaOcspServiceConfiguration aiaOcspServiceConfiguration;
     private final Map<X509Certificate, FallbackOcspService> fallbackOcspServiceMap;
 
-    public OcspServiceProvider(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, AiaOcspServiceConfiguration aiaOcspServiceConfiguration) {
+    public OcspServiceProviderImpl(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, AiaOcspServiceConfiguration aiaOcspServiceConfiguration) {
         this(designatedOcspServiceConfiguration, aiaOcspServiceConfiguration, null);
     }
 
-    public OcspServiceProvider(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, AiaOcspServiceConfiguration aiaOcspServiceConfiguration, Collection<FallbackOcspServiceConfiguration> fallbackOcspServiceConfigurations) {
+    public OcspServiceProviderImpl(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, AiaOcspServiceConfiguration aiaOcspServiceConfiguration, Collection<FallbackOcspServiceConfiguration> fallbackOcspServiceConfigurations) {
         designatedOcspService = designatedOcspServiceConfiguration != null ?
             new DesignatedOcspService(designatedOcspServiceConfiguration)
             : null;
@@ -52,6 +52,7 @@ public class OcspServiceProvider {
      * @return either the designated or AIA OCSP service instance
      * @throws UserCertificateOCSPException when the AIA OCSP responder URL cannot be resolved from the certificate
      */
+    @Override
     public OcspService getService(X509Certificate certificate, X509Certificate issuerCertificate) throws UserCertificateOCSPException {
         if (designatedOcspService != null && designatedOcspService.supportsIssuer(issuerCertificate)) {
             return designatedOcspService;
