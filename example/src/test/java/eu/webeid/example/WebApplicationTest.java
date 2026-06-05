@@ -134,7 +134,7 @@ public class WebApplicationTest {
             MvcResult result = HttpHelper.login(mvcBuilder, session, ObjectMother.mockAuthToken());
             session = (MockHttpSession) result.getRequest().getSession();
             MockHttpServletResponse response = result.getResponse();
-            assertEquals("{\"sub\":\"JAAK-KRISTJAN JÕEORG\",\"auth\":\"[ROLE_USER]\"}", response.getContentAsString());
+            assertEquals("{\"auth\":\"[ROLE_USER]\",\"sub\":\"JAAK-KRISTJAN JÕEORG\"}", response.getContentAsString());
 
             response = mvcBuilder.build()
                 .perform(get("/auth/user").session(session))
