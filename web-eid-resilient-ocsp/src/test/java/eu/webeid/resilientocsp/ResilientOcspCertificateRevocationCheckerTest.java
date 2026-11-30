@@ -8,10 +8,9 @@ import eu.webeid.ocsp.client.OcspClient;
 import eu.webeid.ocsp.exceptions.OCSPClientException;
 import eu.webeid.ocsp.exceptions.UserCertificateOCSPException;
 import eu.webeid.ocsp.exceptions.UserCertificateUnknownStatusException;
-import eu.webeid.ocsp.service.FallbackOcspService;
 import eu.webeid.ocsp.service.OcspService;
-import eu.webeid.security.util.DateAndTime;
 import eu.webeid.ocsp.service.OcspServiceProvider;
+import eu.webeid.ocsp.service.ResilientFallbackOcspService;
 import eu.webeid.resilientocsp.ResilientOcspCertificateRevocationChecker.CircuitBreakerStatistics;
 import eu.webeid.resilientocsp.exceptions.ResilientUserCertificateOCSPCheckFailedException;
 import eu.webeid.resilientocsp.exceptions.ResilientUserCertificateRevokedException;
@@ -51,9 +50,9 @@ import static eu.webeid.security.testutil.Certificates.getJaakKristjanEsteid2018
 import static eu.webeid.security.testutil.Certificates.getTestEsteid2018CA;
 import static eu.webeid.security.testutil.DateMocker.mockDate;
 import static eu.webeid.security.testutil.OcspResponses.buildOcspResponseBodyWithInvalidSignature;
+import static eu.webeid.security.testutil.ResourceUtil.bytesFromResource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static eu.webeid.security.testutil.ResourceUtil.bytesFromResource;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1454,9 +1453,9 @@ class ResilientOcspCertificateRevocationCheckerTest {
         }
 
         private OcspServiceProvider buildMockServiceProvider() throws Exception {
-            FallbackOcspService nextFallback = null;
+            ResilientFallbackOcspService nextFallback = null;
             for (int i = fallbackUris.length - 1; i >= 0; i--) {
-                FallbackOcspService fallbackService = mock(FallbackOcspService.class);
+                ResilientFallbackOcspService fallbackService = mock(ResilientFallbackOcspService.class);
                 when(fallbackService.getAccessLocation()).thenReturn(fallbackUris[i]);
                 when(fallbackService.doesSupportNonce()).thenReturn(false);
                 when(fallbackService.getNextFallback()).thenReturn(nextFallback);

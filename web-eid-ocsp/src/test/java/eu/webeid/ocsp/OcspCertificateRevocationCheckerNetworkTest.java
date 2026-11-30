@@ -8,7 +8,7 @@ import eu.webeid.ocsp.exceptions.OCSPCertificateException;
 import eu.webeid.ocsp.exceptions.UserCertificateOCSPCheckFailedException;
 import eu.webeid.ocsp.service.AiaOcspServiceConfiguration;
 import eu.webeid.ocsp.service.DesignatedOcspServiceConfiguration;
-import eu.webeid.ocsp.service.OcspServiceProvider;
+import eu.webeid.ocsp.service.OcspServiceProviderImpl;
 import eu.webeid.security.certificate.CertificateValidator;
 import eu.webeid.security.exceptions.CertificateRevocationCheckFailedException;
 import eu.webeid.security.exceptions.CertificateRevokedException;
@@ -256,7 +256,7 @@ class OcspCertificateRevocationCheckerNetworkTest {
                                                            List<X509Certificate> intermediates) throws Exception {
         return new OcspCertificateRevocationChecker(
                 OcspClientImpl.build(Duration.ofSeconds(2)),
-                new OcspServiceProvider(designated, new AiaOcspServiceConfiguration(Set.of(),
+                new OcspServiceProviderImpl(designated, new AiaOcspServiceConfiguration(Set.of(),
                         CertificateValidator.buildTrustAnchorsFromCertificates(anchors),
                         CertificateValidator.buildCertStoreFromCertificates(intermediates),
                         OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true)),

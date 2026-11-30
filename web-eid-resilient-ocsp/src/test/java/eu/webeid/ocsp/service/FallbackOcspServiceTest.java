@@ -73,7 +73,7 @@ class FallbackOcspServiceTest {
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
 
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
 
         assertThat(service.getAccessLocation()).isEqualTo(PRIMARY_FALLBACK_URI);
         assertThat(service.doesSupportNonce()).isTrue();
@@ -91,7 +91,7 @@ class FallbackOcspServiceTest {
             secondaryConfiguration, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
 
-        FallbackOcspService primary = new FallbackOcspService(primaryConfiguration);
+        FallbackOcspService primary = new ResilientFallbackOcspService(primaryConfiguration);
 
         FallbackOcspService secondary = primary.getNextFallback();
         assertThat(secondary).isNotNull();
@@ -106,7 +106,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, aiaOcspResponderCert, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         X509CertificateHolder matchingHolder = new X509CertificateHolder(aiaOcspResponderCert.getEncoded());
 
         assertThatCode(() ->
@@ -120,7 +120,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, aiaOcspResponderCert, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         X509CertificateHolder differentHolder = new X509CertificateHolder(esteid2018CaCert.getEncoded());
 
         assertThatExceptionOfType(OCSPCertificateException.class)
@@ -135,7 +135,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, null, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         // The DEMO AIA responder certificate chains to the TEST of ESTEID2018 CA, which is a trusted anchor.
         X509CertificateHolder responderHolder = new X509CertificateHolder(aiaOcspResponderCert.getEncoded());
 
@@ -150,7 +150,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, null, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         X509CertificateHolder nonSigningHolder = new X509CertificateHolder(nonSigningUserCert.getEncoded());
 
         assertThatExceptionOfType(OCSPCertificateException.class)
@@ -169,7 +169,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, null, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         X509CertificateHolder noKeyUsageHolder = new X509CertificateHolder(ocspResponder2020Cert.getEncoded());
 
         assertThatExceptionOfType(OCSPCertificateException.class)
@@ -184,7 +184,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, null, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         // The self-signed responder certificate satisfies every OCSP responder extension requirement, but it was
         // not issued by the subject certificate's issuer, so it is rejected before PKIX path building.
         X509CertificateHolder untrustedButEkuValidHolder = new X509CertificateHolder(selfSignedOcspResponderCert.getEncoded());
@@ -201,7 +201,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, aiaOcspResponderCert, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         // Make JcaX509CertificateConverter.getCertificate(holder) fail: the converter calls holder.getEncoded()
         // and wraps the resulting IOException into a CertificateException, which the service catches and rewraps.
         X509CertificateHolder unconvertibleHolder = mock(X509CertificateHolder.class);
@@ -220,7 +220,7 @@ class FallbackOcspServiceTest {
             PRIMARY_FALLBACK_URI, aiaOcspResponderCert, true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService service = new FallbackOcspService(configuration);
+        ResilientFallbackOcspService service = new ResilientFallbackOcspService(configuration);
         X509CertificateHolder responderHolder = new X509CertificateHolder(aiaOcspResponderCert.getEncoded());
         Date farFuture = new Date(4102444800000L); // 2100-01-01
 

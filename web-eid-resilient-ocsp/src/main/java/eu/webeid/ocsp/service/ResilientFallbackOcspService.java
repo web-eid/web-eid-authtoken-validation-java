@@ -24,27 +24,27 @@ import java.util.Set;
 
 import static eu.webeid.security.certificate.CertificateValidator.requireCertificateIsValidOnDate;
 
-public class FallbackOcspService implements OcspService {
+public class ResilientFallbackOcspService implements FallbackOcspService {
 
     private final JcaX509CertificateConverter certificateConverter = new JcaX509CertificateConverter();
     private final URI url;
     private final boolean supportsNonce;
     private final X509Certificate trustedResponderCertificate;
     private final X509Certificate issuerCertificate;
-    private final FallbackOcspService nextFallback;
+    private final ResilientFallbackOcspService nextFallback;
     private final Set<TrustAnchor> trustedCACertificateAnchors;
     private final CertStore trustedCACertificateCertStore;
     private final Duration maxThisUpdateAge;
     private final Duration maxNextUpdateAge;
     private final boolean isKeyUsageRequired;
 
-    public FallbackOcspService(FallbackOcspServiceConfiguration configuration) {
+    public ResilientFallbackOcspService(FallbackOcspServiceConfiguration configuration) {
         this.url = configuration.getAccessLocation();
         this.supportsNonce = configuration.doesSupportNonce();
         this.trustedResponderCertificate = configuration.getResponderCertificate();
         this.issuerCertificate = configuration.getIssuerCertificate();
         this.nextFallback = configuration.getNextFallbackConfiguration() != null
-            ? new FallbackOcspService(configuration.getNextFallbackConfiguration())
+            ? new ResilientFallbackOcspService(configuration.getNextFallbackConfiguration())
             : null;
         this.trustedCACertificateAnchors = configuration.getTrustedCACertificateAnchors();
         this.trustedCACertificateCertStore = configuration.getTrustedCACertificateCertStore();
@@ -127,7 +127,8 @@ public class FallbackOcspService implements OcspService {
         );
     }
 
-    public FallbackOcspService getNextFallback() {
+    @Override
+    public ResilientFallbackOcspService getNextFallback() {
         return nextFallback;
     }
 }

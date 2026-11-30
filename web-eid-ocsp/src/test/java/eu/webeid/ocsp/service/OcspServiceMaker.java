@@ -40,19 +40,19 @@ public class OcspServiceMaker {
     }
 
     public static OcspServiceProvider getAiaOcspServiceProvider() throws JceException {
-        return new OcspServiceProvider(null, getAiaOcspServiceConfiguration());
+        return new OcspServiceProviderImpl(null, getAiaOcspServiceConfiguration());
     }
 
     public static OcspServiceProvider getAiaOcspServiceProviderWithEsteid2018NonceDisabled() throws JceException {
-        return new OcspServiceProvider(null, getAiaOcspServiceConfiguration(false));
+        return new OcspServiceProviderImpl(null, getAiaOcspServiceConfiguration(false));
     }
 
     public static OcspServiceProvider getDesignatedOcspServiceProvider() throws CertificateException, IOException, OCSPCertificateException, JceException {
-        return new OcspServiceProvider(getDesignatedOcspServiceConfiguration(), getAiaOcspServiceConfiguration());
+        return new OcspServiceProviderImpl(getDesignatedOcspServiceConfiguration(), getAiaOcspServiceConfiguration());
     }
 
     public static OcspServiceProvider getDesignatedOcspServiceProvider(boolean doesSupportNonce) throws CertificateException, IOException, JceException, OCSPCertificateException {
-        return new OcspServiceProvider(getDesignatedOcspServiceConfiguration(doesSupportNonce), getAiaOcspServiceConfiguration());
+        return new OcspServiceProviderImpl(getDesignatedOcspServiceConfiguration(doesSupportNonce), getAiaOcspServiceConfiguration());
     }
 
     public static OcspServiceProvider getDesignatedOcspServiceProvider(String ocspServiceAccessLocation) throws CertificateException, IOException, OCSPCertificateException, JceException {
@@ -60,7 +60,7 @@ public class OcspServiceMaker {
     }
 
     public static OcspServiceProvider getDesignatedOcspServiceProvider(boolean doesSupportNonce, String ocspServiceAccessLocation) throws CertificateException, IOException, OCSPCertificateException, JceException {
-        return new OcspServiceProvider(getDesignatedOcspServiceConfiguration(doesSupportNonce, ocspServiceAccessLocation), getAiaOcspServiceConfiguration());
+        return new OcspServiceProviderImpl(getDesignatedOcspServiceConfiguration(doesSupportNonce, ocspServiceAccessLocation), getAiaOcspServiceConfiguration());
     }
 
     private static AiaOcspServiceConfiguration getAiaOcspServiceConfiguration() throws JceException {

@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 /**
  * Unit tests for the {@link AiaOcspService} behaviour introduced in commit e2bd57e3:
  * nonce support is now keyed on the certificate's issuer distinguished name (previously the OCSP URL),
- * and the service carries an optional {@link FallbackOcspService}.
+ * and the service carries an optional {@link ResilientFallbackOcspService}.
  */
 class AiaOcspServiceTest {
 
@@ -88,7 +88,7 @@ class AiaOcspServiceTest {
             FALLBACK_URI, getDemoEsteidSk2018AiaOcspResponder(), true,
             null, getTestEsteid2018CA(), trustedCaAnchors, trustedCaCertStore,
             DEFAULT_THIS_UPDATE_AGE, DEFAULT_NEXT_UPDATE_AGE, true);
-        FallbackOcspService fallback = new FallbackOcspService(fallbackConfiguration);
+        ResilientFallbackOcspService fallback = new ResilientFallbackOcspService(fallbackConfiguration);
 
         AiaOcspService service = new AiaOcspService(configuration, esteid2018UserCert, fallback);
 

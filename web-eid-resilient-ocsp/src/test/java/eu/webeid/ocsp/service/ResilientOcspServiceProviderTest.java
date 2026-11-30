@@ -6,6 +6,7 @@ package eu.webeid.ocsp.service;
 import eu.webeid.ocsp.OcspCertificateRevocationChecker;
 import eu.webeid.ocsp.exceptions.OCSPCertificateException;
 import eu.webeid.security.certificate.CertificateValidator;
+import eu.webeid.security.testutil.LocalOcspResponder;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.ExtendedKeyUsage;
 import org.bouncycastle.asn1.x509.Extension;
@@ -15,13 +16,11 @@ import org.bouncycastle.cert.X509CertificateHolder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import eu.webeid.security.testutil.LocalOcspResponder;
 
 import java.net.URI;
 import java.security.cert.CertStore;
 import java.security.cert.TrustAnchor;
 import java.security.cert.X509Certificate;
-import java.time.Duration;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -29,87 +28,17 @@ import java.util.Set;
 
 import static eu.webeid.ocsp.service.OcspServiceMaker.getAiaOcspServiceProvider;
 import static eu.webeid.ocsp.service.OcspServiceMaker.getDesignatedOcspServiceConfiguration;
-import static eu.webeid.ocsp.service.OcspServiceMaker.getDesignatedOcspServiceProvider;
 import static eu.webeid.security.testutil.Certificates.getDemoEsteidSk2018AiaOcspResponder;
 import static eu.webeid.security.testutil.Certificates.getJaakKristjanEsteid2018Cert;
-import static eu.webeid.security.testutil.Certificates.getTestEsteid2018CA;
-import static eu.webeid.security.testutil.Certificates.getMariliisEsteid2015Cert;
 import static eu.webeid.security.testutil.Certificates.getTestEsteid2015CA;
+import static eu.webeid.security.testutil.Certificates.getTestEsteid2018CA;
 import static eu.webeid.security.testutil.Certificates.getTestSelfSignedOcspResponder;
 import static eu.webeid.security.testutil.TestCertificateBuilder.buildCertificate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-class OcspServiceProviderTest {
-
-    @Test
-    void whenDesignatedOcspServiceConfigurationProvided_thenCreatesDesignatedOcspService() throws Exception {
-        final OcspServiceProvider ocspServiceProvider = getDesignatedOcspServiceProvider();
-        final OcspService service = ocspServiceProvider.getService(getJaakKristjanEsteid2018Cert(), getTestEsteid2018CA());
-        assertThat(service.getAccessLocation()).isEqualTo(new URI("http://demo.sk.ee/ocsp"));
-        assertThat(service.doesSupportNonce()).isTrue();
-        assertThat(service.getMaxThisUpdateAge()).isEqualTo(Duration.ofMinutes(3));
-        assertThat(service.getMaxNextUpdateAge()).isEqualTo(Duration.ofMinutes(20));
-        assertThatCode(() ->
-            service.validateResponderCertificate(new X509CertificateHolder(getTestSelfSignedOcspResponder().getEncoded()), getTestEsteid2018CA(), new Date(1630000000000L)))
-            .doesNotThrowAnyException();
-        assertThatCode(() ->
-            service.validateResponderCertificate(new X509CertificateHolder(getTestEsteid2018CA().getEncoded()), getTestEsteid2018CA(), new Date(1630000000000L)))
-            .isInstanceOf(OCSPCertificateException.class)
-            .hasMessage("Responder certificate from the OCSP response is not equal to the configured designated OCSP responder certificate");
-    }
-
-    @Test
-    void whenAiaOcspServiceConfigurationProvided_thenCreatesAiaOcspService() throws Exception {
-        final OcspServiceProvider ocspServiceProvider = getAiaOcspServiceProvider();
-        final OcspService service2018 = ocspServiceProvider.getService(getJaakKristjanEsteid2018Cert(), getTestEsteid2018CA());
-        assertThat(service2018.getAccessLocation()).isEqualTo(new URI("http://aia.demo.sk.ee/esteid2018"));
-        assertThat(service2018.doesSupportNonce()).isTrue();
-
-        final OcspService service2015 = ocspServiceProvider.getService(getMariliisEsteid2015Cert(), getTestEsteid2015CA());
-        assertThat(service2015.getAccessLocation()).isEqualTo(new URI("http://aia.demo.sk.ee/esteid2015"));
-        assertThat(service2015.doesSupportNonce()).isFalse();
-        assertThat(service2018.getMaxThisUpdateAge()).isEqualTo(Duration.ofMinutes(3));
-        assertThat(service2018.getMaxNextUpdateAge()).isEqualTo(Duration.ofMinutes(20));
-        assertThatCode(() ->
-            service2018.validateResponderCertificate(new X509CertificateHolder(getDemoEsteidSk2018AiaOcspResponder().getEncoded()), getTestEsteid2018CA(), new Date(1630000000000L)))
-            .doesNotThrowAnyException();
-    }
-
-    @Test
-    void whenAiaResponderCertificateLacksOcspSigningUsage_thenThrows() throws Exception {
-        final OcspServiceProvider ocspServiceProvider = getAiaOcspServiceProvider();
-        final OcspService service2018 = ocspServiceProvider.getService(getJaakKristjanEsteid2018Cert(), getTestEsteid2018CA());
-        final X509CertificateHolder wrongResponderCert = new X509CertificateHolder(getMariliisEsteid2015Cert().getEncoded());
-        assertThatExceptionOfType(OCSPCertificateException.class)
-            .isThrownBy(() ->
-                service2018.validateResponderCertificate(wrongResponderCert, getTestEsteid2018CA(), new Date(1630000000000L)))
-            .withMessageContaining("does not contain the Extended Key Usage extension required for OCSP response signing");
-    }
-
-    @Test
-    void whenDifferentIssuersHaveSameName_thenDesignatedServiceAppliesOnlyToConfiguredCertificate() throws Exception {
-        try (LocalOcspResponder first = new LocalOcspResponder();
-             LocalOcspResponder second = new LocalOcspResponder()) {
-            first.start();
-            second.start();
-            final var authorities = List.of(first.issuer(), second.issuer());
-            final var designated = new DesignatedOcspServiceConfiguration(
-                    first.designatedUri(), first.responderCertificate(), List.of(first.issuer()), true,
-                    OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-            final var aia = new AiaOcspServiceConfiguration(Set.of(),
-                    CertificateValidator.buildTrustAnchorsFromCertificates(authorities),
-                    CertificateValidator.buildCertStoreFromCertificates(authorities),
-                    OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-            final var provider = new OcspServiceProvider(designated, aia);
-
-            assertThat(first.issuer().getSubjectX500Principal()).isEqualTo(second.issuer().getSubjectX500Principal());
-            assertThat(first.issuer()).isNotEqualTo(second.issuer());
-            assertThat(provider.getService(first.subject(), first.issuer())).isInstanceOf(DesignatedOcspService.class);
-            assertThat(provider.getService(second.subject(), second.issuer())).isInstanceOf(AiaOcspService.class);
-        }
-    }
+class ResilientOcspServiceProviderTest {
 
     @Test
     void whenDifferentIssuersHaveSameName_thenFallbackServiceAppliesOnlyToConfiguredCertificate() throws Exception {
@@ -131,7 +60,7 @@ class OcspServiceProviderTest {
                     CertificateValidator.buildTrustAnchorsFromCertificates(List.of(first.issuer())),
                     CertificateValidator.buildCertStoreFromCertificates(List.of(first.issuer())),
                     OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-            final var provider = new OcspServiceProvider(null, aia, List.of(fallback));
+            final var provider = new OcspServiceProviderImpl(null, aia, List.of(fallback));
 
             assertThat(first.issuer().getSubjectX500Principal()).isEqualTo(second.issuer().getSubjectX500Principal());
             assertThat(first.issuer()).isNotEqualTo(second.issuer());
@@ -155,7 +84,7 @@ class OcspServiceProviderTest {
                     CertificateValidator.buildTrustAnchorsFromCertificates(List.of(responder.issuer(), responder.otherIssuer())),
                     CertificateValidator.buildCertStoreFromCertificates(List.of(responder.issuer(), responder.otherIssuer())),
                     OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-            final var service = new FallbackOcspService(configuration);
+            final var service = new ResilientFallbackOcspService(configuration);
             final var responderCertificate = new X509CertificateHolder(responder.responderCertificate().getEncoded());
 
             assertThatExceptionOfType(OCSPCertificateException.class)
@@ -179,7 +108,7 @@ class OcspServiceProviderTest {
                     CertificateValidator.buildTrustAnchorsFromCertificates(List.of(first.issuer())),
                     CertificateValidator.buildCertStoreFromCertificates(List.of(first.issuer())),
                     OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-            final var service = new FallbackOcspService(configuration);
+            final var service = new ResilientFallbackOcspService(configuration);
             final var responderCertificate = new X509CertificateHolder(first.responderCertificate().getEncoded());
 
             assertThatExceptionOfType(OCSPCertificateException.class)
@@ -238,7 +167,7 @@ class OcspServiceProviderTest {
 
     @Test
     void whenFallbackOcspResponderCertIsCA_thenThrows() throws Exception {
-        final FallbackOcspService service = newFallbackOcspServiceWithoutPinnedResponder();
+        final ResilientFallbackOcspService service = newFallbackOcspServiceWithoutPinnedResponder();
         final X509Certificate caResponder = buildCertificate(
             new Extension(Extension.basicConstraints, true, new BasicConstraints(0).getEncoded()));
         final X509CertificateHolder caResponderCert = new X509CertificateHolder(caResponder.getEncoded());
@@ -252,7 +181,7 @@ class OcspServiceProviderTest {
 
     @Test
     void whenFallbackOcspResponderCertMissingKeyUsageDigitalSignatureAndNonRepudiation_thenThrows() throws Exception {
-        final FallbackOcspService service = newFallbackOcspServiceWithoutPinnedResponder();
+        final ResilientFallbackOcspService service = newFallbackOcspServiceWithoutPinnedResponder();
         final X509Certificate responderWithoutDigitalSignature = buildCertificate(
             new Extension(Extension.keyUsage, true, new KeyUsage(KeyUsage.keyEncipherment).getEncoded()));
         final X509CertificateHolder responderCert = new X509CertificateHolder(responderWithoutDigitalSignature.getEncoded());
@@ -266,7 +195,7 @@ class OcspServiceProviderTest {
 
     @Test
     void whenFallbackOcspResponderCertMissingOcspSigningEku_thenThrows() throws Exception {
-        final FallbackOcspService service = newFallbackOcspServiceWithoutPinnedResponder();
+        final ResilientFallbackOcspService service = newFallbackOcspServiceWithoutPinnedResponder();
         final X509Certificate responderWithoutOcspSigning = buildCertificate(
             new Extension(Extension.keyUsage, true, new KeyUsage(KeyUsage.digitalSignature).getEncoded()),
             new Extension(Extension.extendedKeyUsage, true,
@@ -280,7 +209,7 @@ class OcspServiceProviderTest {
                 " Extended Key Usage extension does not contain OCSP Signing, which is required for OCSP response signing");
     }
 
-    private static FallbackOcspService newFallbackOcspServiceWithoutPinnedResponder() throws Exception {
+    private static ResilientFallbackOcspService newFallbackOcspServiceWithoutPinnedResponder() throws Exception {
         final List<X509Certificate> trustedCAs = List.of(getTestEsteid2018CA());
         final Set<TrustAnchor> trustAnchors = CertificateValidator.buildTrustAnchorsFromCertificates(trustedCAs);
         final CertStore certStore = CertificateValidator.buildCertStoreFromCertificates(trustedCAs);
@@ -288,16 +217,16 @@ class OcspServiceProviderTest {
             URI.create("http://fallback.demo.sk.ee/ocsp"), null, true, null, getTestEsteid2018CA(), trustAnchors, certStore,
             OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE,
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-        return new FallbackOcspService(configuration);
+        return new ResilientFallbackOcspService(configuration);
     }
 
     @Test
     void whenFallbackOcspServiceConfigurationProvided_thenAiaServiceCarriesMatchingFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
-        Set<java.security.cert.TrustAnchor> trustedAnchors =
+        Set<TrustAnchor> trustedAnchors =
             CertificateValidator.buildTrustAnchorsFromCertificates(trustedCertificates);
-        java.security.cert.CertStore trustedStore =
+        CertStore trustedStore =
             CertificateValidator.buildCertStoreFromCertificates(trustedCertificates);
         URI fallbackUri = URI.create("http://fallback.test/ocsp");
         FallbackOcspServiceConfiguration fallbackConfiguration = new FallbackOcspServiceConfiguration(
@@ -306,7 +235,7 @@ class OcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE,
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
-        OcspServiceProvider provider = new OcspServiceProvider(null, getAiaOcspServiceProvider2018Configuration(),
+        OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(),
             List.of(fallbackConfiguration));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
@@ -330,9 +259,9 @@ class OcspServiceProviderTest {
     void whenFallbackOcspServiceConfigurationDoesNotMatchIssuer_thenAiaServiceCarriesNoFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
-        Set<java.security.cert.TrustAnchor> trustedAnchors =
+        Set<TrustAnchor> trustedAnchors =
             CertificateValidator.buildTrustAnchorsFromCertificates(trustedCertificates);
-        java.security.cert.CertStore trustedStore =
+        CertStore trustedStore =
             CertificateValidator.buildCertStoreFromCertificates(trustedCertificates);
         FallbackOcspServiceConfiguration fallbackConfiguration = new FallbackOcspServiceConfiguration(
             URI.create("http://fallback.test/ocsp"), null, true,
@@ -340,7 +269,7 @@ class OcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE,
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
-        OcspServiceProvider provider = new OcspServiceProvider(null, getAiaOcspServiceProvider2018Configuration(),
+        OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(),
             List.of(fallbackConfiguration));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
@@ -350,7 +279,7 @@ class OcspServiceProviderTest {
     @Test
     void whenFallbackConfigurationsIsNull_thenServiceHasNoFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
-        OcspServiceProvider provider = new OcspServiceProvider(null, getAiaOcspServiceProvider2018Configuration(), null);
+        OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(), null);
 
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
@@ -362,7 +291,7 @@ class OcspServiceProviderTest {
     @Test
     void whenFallbackConfigurationsIsEmpty_thenServiceHasNoFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
-        OcspServiceProvider provider = new OcspServiceProvider(null, getAiaOcspServiceProvider2018Configuration(), List.of());
+        OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(), List.of());
 
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
@@ -373,9 +302,9 @@ class OcspServiceProviderTest {
     @Test
     void whenFallbackConfiguredForIssuerSupportedByDesignatedService_thenThrows() throws Exception {
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
-        Set<java.security.cert.TrustAnchor> trustedAnchors =
+        Set<TrustAnchor> trustedAnchors =
             CertificateValidator.buildTrustAnchorsFromCertificates(trustedCertificates);
-        java.security.cert.CertStore trustedStore =
+        CertStore trustedStore =
             CertificateValidator.buildCertStoreFromCertificates(trustedCertificates);
         FallbackOcspServiceConfiguration fallbackConfiguration = new FallbackOcspServiceConfiguration(
             URI.create("http://fallback.test/ocsp"), getDemoEsteidSk2018AiaOcspResponder(), true,
@@ -386,7 +315,7 @@ class OcspServiceProviderTest {
         AiaOcspServiceConfiguration aiaConfiguration = getAiaOcspServiceProvider2018Configuration();
 
         assertThatExceptionOfType(IllegalArgumentException.class)
-            .isThrownBy(() -> new OcspServiceProvider(designatedConfiguration, aiaConfiguration, List.of(fallbackConfiguration)))
+            .isThrownBy(() -> new OcspServiceProviderImpl(designatedConfiguration, aiaConfiguration, List.of(fallbackConfiguration)))
             .withMessage("Fallback OCSP service must not be configured for an issuer that is supported by the designated OCSP service");
     }
 
@@ -394,9 +323,9 @@ class OcspServiceProviderTest {
     void whenFallbackConfiguredForIssuerNotSupportedByDesignatedService_thenAiaServiceCarriesFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
-        Set<java.security.cert.TrustAnchor> trustedAnchors =
+        Set<TrustAnchor> trustedAnchors =
             CertificateValidator.buildTrustAnchorsFromCertificates(trustedCertificates);
-        java.security.cert.CertStore trustedStore =
+        CertStore trustedStore =
             CertificateValidator.buildCertStoreFromCertificates(trustedCertificates);
         URI fallbackUri = URI.create("http://fallback.test/ocsp");
         FallbackOcspServiceConfiguration fallbackConfiguration = new FallbackOcspServiceConfiguration(
@@ -409,7 +338,7 @@ class OcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE,
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
-        OcspServiceProvider provider = new OcspServiceProvider(designatedConfiguration,
+        OcspServiceProvider provider = new OcspServiceProviderImpl(designatedConfiguration,
             getAiaOcspServiceProvider2018Configuration(), List.of(fallbackConfiguration));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
@@ -422,9 +351,9 @@ class OcspServiceProviderTest {
     void whenDuplicateIssuerFallbackConfigurations_thenLastOneWins() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
-        Set<java.security.cert.TrustAnchor> trustedAnchors =
+        Set<TrustAnchor> trustedAnchors =
             CertificateValidator.buildTrustAnchorsFromCertificates(trustedCertificates);
-        java.security.cert.CertStore trustedStore =
+        CertStore trustedStore =
             CertificateValidator.buildCertStoreFromCertificates(trustedCertificates);
         URI firstFallbackUri = URI.create("http://fallback-first.test/ocsp");
         URI lastFallbackUri = URI.create("http://fallback-last.test/ocsp");
@@ -439,7 +368,7 @@ class OcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE,
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
-        OcspServiceProvider provider = new OcspServiceProvider(null, getAiaOcspServiceProvider2018Configuration(),
+        OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(),
             List.of(firstConfiguration, lastConfiguration));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
