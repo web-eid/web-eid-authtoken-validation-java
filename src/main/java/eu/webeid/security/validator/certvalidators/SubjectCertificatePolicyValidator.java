@@ -84,23 +84,36 @@ public final class SubjectCertificatePolicyValidator {
      */
     public void validateCertificatePolicies(X509Certificate subjectCertificate) throws AuthTokenException {
         final X500Principal issuer = subjectCertificate.getIssuerX500Principal();
+        final Set<ASN1ObjectIdentifier> certificatePolicyOids = readCertificatePolicyOids(subjectCertificate);
         final Optional<Set<ASN1ObjectIdentifier>> issuerAllowedPolicies =
             Optional.ofNullable(allowedSubjectCertificatePolicies.get(issuer));
+
         if (!allowUnlistedIssuers
                 && !allowedSubjectCertificatePolicies.isEmpty()
                 && issuerAllowedPolicies.isEmpty()) {
             LOG.debug("User certificate issuer '{}' does not have an allow-list entry.", issuer);
-            throw new UserCertificateDisallowedPolicyException(issuer, Set.of());
+            throw new UserCertificateDisallowedPolicyException(issuer, certificatePolicyOids);
         }
-        final byte[] extensionValue = subjectCertificate.getExtensionValue(Extension.certificatePolicies.getId());
-
-        if (extensionValue == null) {
-            if (issuerAllowedPolicies.isPresent()) {
-                LOG.debug("User certificate does not contain the certificate policies extension, hence it does not contain an allowed policy.");
-                throw new UserCertificateDisallowedPolicyException(issuer, Set.of());
+        if (issuerAllowedPolicies.isPresent()) {
+            final Set<ASN1ObjectIdentifier> allowedPolicies = issuerAllowedPolicies.get();
+            if (certificatePolicyOids.stream().noneMatch(allowedPolicies::contains)) {
+                throw new UserCertificateDisallowedPolicyException(issuer, certificatePolicyOids);
             }
-            LOG.debug("User certificate does not contain the certificate policies extension, hence it does not contain disallowed policies.");
+            LOG.debug("User certificate contains a policy allowed for issuer '{}'.", issuer);
             return;
+        }
+        if (certificatePolicyOids.stream().anyMatch(disallowedSubjectCertificatePolicies::contains)) {
+            throw new UserCertificateDisallowedPolicyException();
+        }
+        LOG.debug("User certificate does not contain disallowed policies.");
+    }
+
+    private static Set<ASN1ObjectIdentifier> readCertificatePolicyOids(X509Certificate subjectCertificate)
+            throws UserCertificateParseException {
+        final byte[] extensionValue = subjectCertificate.getExtensionValue(Extension.certificatePolicies.getId());
+        if (extensionValue == null) {
+            LOG.debug("User certificate does not contain the certificate policies extension.");
+            return Set.of();
         }
 
         try {
@@ -110,30 +123,12 @@ public final class SubjectCertificatePolicyValidator {
             if (policies == null) {
                 throw new IllegalArgumentException("Certificate policies extension is empty");
             }
-            if (issuerAllowedPolicies.isPresent()) {
-                final Set<ASN1ObjectIdentifier> allowedPolicies = issuerAllowedPolicies.get();
-                if (Arrays.stream(policies.getPolicyInformation())
-                        .noneMatch(policyInformation ->
-                            allowedPolicies.contains(policyInformation.getPolicyIdentifier()))) {
-                    throw new UserCertificateDisallowedPolicyException(
-                        issuer,
-                        Arrays.stream(policies.getPolicyInformation())
-                            .map(PolicyInformation::getPolicyIdentifier)
-                            .collect(Collectors.toUnmodifiableSet())
-                    );
-                }
-                LOG.debug("User certificate contains a policy allowed for issuer '{}'.", issuer);
-                return;
-            }
-            if (Arrays.stream(policies.getPolicyInformation())
-                    .anyMatch(policyInformation ->
-                        disallowedSubjectCertificatePolicies.contains(policyInformation.getPolicyIdentifier()))) {
-                throw new UserCertificateDisallowedPolicyException();
-            }
+            return Arrays.stream(policies.getPolicyInformation())
+                .map(PolicyInformation::getPolicyIdentifier)
+                .collect(Collectors.toUnmodifiableSet());
         } catch (IOException | IllegalArgumentException e) {
             throw new UserCertificateParseException(e);
         }
-        LOG.debug("User certificate does not contain disallowed policies.");
     }
 
     private static Map<X500Principal, Set<ASN1ObjectIdentifier>> copyAllowedSubjectCertificatePolicies(

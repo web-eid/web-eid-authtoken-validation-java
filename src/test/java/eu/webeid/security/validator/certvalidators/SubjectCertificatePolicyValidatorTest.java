@@ -105,6 +105,33 @@ class SubjectCertificatePolicyValidatorTest {
             .isThrownBy(() -> validator.validateCertificatePolicies(getJaakKristjanEsteid2018Cert()))
             .satisfies(exception -> {
                 assertThat(exception.getCertificateIssuer()).contains(ESTEID2018_TEST_ISSUER);
+            });
+    }
+
+    @Test
+    void whenIssuerHasNoAllowListEntryAndValidationIsStrict_thenFailureContainsCertificatePolicies() {
+        final SubjectCertificatePolicyValidator validator = new SubjectCertificatePolicyValidator(
+            Map.of(new X500Principal("CN=Another CA"), Set.of(UNRELATED_POLICY)),
+            Set.of()
+        );
+
+        assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
+            .isThrownBy(() -> validator.validateCertificatePolicies(getJaakKristjanEsteid2018Cert()))
+            .satisfies(exception ->
+                assertThat(exception.getCertificatePolicies()).contains(ESTEID2018_POLICY)
+            );
+    }
+
+    @Test
+    void whenIssuerHasNoAllowListEntryAndCertificatePoliciesExtensionIsMissing_thenValidationFails() {
+        final SubjectCertificatePolicyValidator validator = new SubjectCertificatePolicyValidator(
+            allowedPolicies(ESTEID2018_POLICY), Set.of()
+        );
+
+        assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
+            .isThrownBy(() -> validator.validateCertificatePolicies(certificate))
+            .satisfies(exception -> {
+                assertThat(exception.getCertificateIssuer()).contains(certificate.getIssuerX500Principal());
                 assertThat(exception.getCertificatePolicies()).isEmpty();
             });
     }
