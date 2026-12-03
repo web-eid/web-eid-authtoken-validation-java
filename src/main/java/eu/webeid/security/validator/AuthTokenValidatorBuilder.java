@@ -203,6 +203,9 @@ public class AuthTokenValidatorBuilder {
             configurationSnapshot.getAllowedSubjectCertificatePolicies()
                 .putAll(SubjectCertificatePolicies.ESTEID_PRODUCTION_DOCUMENT_POLICIES);
         }
+        if (!configurationSnapshot.getDisallowedSubjectCertificatePolicies().isEmpty()) {
+            configurationSnapshot.setAllowUnlistedIssuers(true);
+        }
         configurationSnapshot.validate();
         return new AuthTokenValidatorImpl(configurationSnapshot);
     }

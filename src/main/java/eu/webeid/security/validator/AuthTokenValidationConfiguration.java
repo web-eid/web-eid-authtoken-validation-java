@@ -167,8 +167,11 @@ public final class AuthTokenValidationConfiguration {
     private void validateCertificatePolicyConfiguration() {
         if (!allowedSubjectCertificatePolicies.isEmpty() && !disallowedSubjectCertificatePolicies.isEmpty()) {
             throw new IllegalArgumentException(
-                "Certificate policy allow-list and deny-list cannot be enabled at the same time."
+                "Certificate policy allow-list and deny-list cannot be enabled at the same time"
             );
+        }
+        if (!disallowedSubjectCertificatePolicies.isEmpty() && !allowUnlistedIssuers) {
+            throw new IllegalArgumentException("Certificate policy deny-list requires allowUnlistedIssuers to be true");
         }
     }
 
