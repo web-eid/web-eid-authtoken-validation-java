@@ -149,7 +149,7 @@ public class AuthTokenValidatorBuilderTest {
     }
 
     @Test
-    void whenAllowedPoliciesAreEmpty_thenBuildUsesEsteidDefaults() throws Exception {
+    void whenNoAllowedOrDisallowedPoliciesAreConfigured_thenBuildUsesEsteidDefaults() throws Exception {
         final AuthTokenValidationConfiguration builtConfiguration = captureBuiltConfiguration(validBuilder());
 
         assertThat(builtConfiguration.getAllowedSubjectCertificatePolicies())
@@ -234,6 +234,7 @@ public class AuthTokenValidatorBuilderTest {
         assertThat(builtConfiguration.getAllowedSubjectCertificatePolicies())
             .containsOnly(entry(issuer, Set.of(policy)));
         assertThat(builtConfiguration.getDisallowedSubjectCertificatePolicies()).isEmpty();
+        assertThat(builtConfiguration.allowUnlistedIssuers()).isFalse();
     }
 
     @Test
@@ -250,6 +251,7 @@ public class AuthTokenValidatorBuilderTest {
 
         assertThat(builtConfiguration.getDisallowedSubjectCertificatePolicies())
             .containsExactlyInAnyOrder(firstPolicy, secondPolicy);
+        assertThat(builtConfiguration.allowUnlistedIssuers()).isTrue();
     }
 
     @Test
@@ -264,14 +266,14 @@ public class AuthTokenValidatorBuilderTest {
             .withDisallowedCertificatePolicies(disallowedPolicy)
             .build())
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Certificate policy allow-list and deny-list cannot be enabled at the same time.");
+            .hasMessage("Certificate policy allow-list and deny-list cannot be enabled at the same time");
 
         assertThatThrownBy(() -> validBuilder()
             .withDisallowedCertificatePolicies(disallowedPolicy)
             .withAllowedCertificatePolicies(issuer, allowedPolicy)
             .build())
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Certificate policy allow-list and deny-list cannot be enabled at the same time.");
+            .hasMessage("Certificate policy allow-list and deny-list cannot be enabled at the same time");
     }
 
     private static AuthTokenValidationConfiguration captureBuiltConfiguration(
