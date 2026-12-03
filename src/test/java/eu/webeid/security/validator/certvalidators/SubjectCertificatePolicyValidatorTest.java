@@ -66,7 +66,7 @@ class SubjectCertificatePolicyValidatorTest {
     @Test
     void whenCertificateContainsAllowedPolicy_thenValidationSucceeds() throws Exception {
         final SubjectCertificatePolicyValidator validator =
-            new SubjectCertificatePolicyValidator(allowedPolicies(ESTEID2018_POLICY), Set.of());
+            new SubjectCertificatePolicyValidator(allowedPolicies(ESTEID2018_POLICY), Set.of(), false);
         assertThatCode(() -> validator.validateCertificatePolicies(getJaakKristjanEsteid2018Cert()))
             .doesNotThrowAnyException();
     }
@@ -74,7 +74,7 @@ class SubjectCertificatePolicyValidatorTest {
     @Test
     void whenCertificateDoesNotContainAllowedPolicy_thenValidationFails() throws Exception {
         final SubjectCertificatePolicyValidator validator =
-            new SubjectCertificatePolicyValidator(allowedPolicies(UNRELATED_POLICY), Set.of());
+            new SubjectCertificatePolicyValidator(allowedPolicies(UNRELATED_POLICY), Set.of(), false);
         assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
             .isThrownBy(() -> validator.validateCertificatePolicies(getJaakKristjanEsteid2018Cert()))
             .satisfies(exception -> {
@@ -84,11 +84,12 @@ class SubjectCertificatePolicyValidatorTest {
     }
 
     @Test
-    void whenPolicyIsBothAllowedAndDisallowed_thenAllowListTakesPrecedence() throws Exception {
+    void whenOnlyAllowListIsConfigured_thenCertificateContainingAllowedPolicySucceeds() throws Exception {
         final SubjectCertificatePolicyValidator validator =
             new SubjectCertificatePolicyValidator(
                 allowedPolicies(ESTEID2018_POLICY),
-                List.of(ESTEID2018_POLICY)
+                Set.of(),
+                false
             );
         assertThatCode(() -> validator.validateCertificatePolicies(getJaakKristjanEsteid2018Cert()))
             .doesNotThrowAnyException();
@@ -98,7 +99,8 @@ class SubjectCertificatePolicyValidatorTest {
     void whenIssuerHasNoAllowListEntryAndValidationIsStrict_thenValidationFails() {
         final SubjectCertificatePolicyValidator validator = new SubjectCertificatePolicyValidator(
             Map.of(new X500Principal("CN=Another CA"), Set.of(ESTEID2018_POLICY)),
-            Set.of()
+            Set.of(),
+            false
         );
 
         assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
@@ -112,7 +114,8 @@ class SubjectCertificatePolicyValidatorTest {
     void whenIssuerHasNoAllowListEntryAndValidationIsStrict_thenFailureContainsCertificatePolicies() {
         final SubjectCertificatePolicyValidator validator = new SubjectCertificatePolicyValidator(
             Map.of(new X500Principal("CN=Another CA"), Set.of(UNRELATED_POLICY)),
-            Set.of()
+            Set.of(),
+            false
         );
 
         assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
@@ -125,7 +128,9 @@ class SubjectCertificatePolicyValidatorTest {
     @Test
     void whenIssuerHasNoAllowListEntryAndCertificatePoliciesExtensionIsMissing_thenValidationFails() {
         final SubjectCertificatePolicyValidator validator = new SubjectCertificatePolicyValidator(
-            allowedPolicies(ESTEID2018_POLICY), Set.of()
+            allowedPolicies(ESTEID2018_POLICY),
+            Set.of(),
+            false
         );
 
         assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
@@ -137,10 +142,9 @@ class SubjectCertificatePolicyValidatorTest {
     }
 
     @Test
-    void whenIssuerHasNoAllowListEntryAndValidationIsLenient_thenValidationFallsBackToDisallowedPolicies()
-            throws Exception {
+    void whenOnlyDenyListIsConfigured_thenCertificateContainingDisallowedPolicyFails() {
         final SubjectCertificatePolicyValidator validator = new SubjectCertificatePolicyValidator(
-            Map.of(new X500Principal("CN=Another CA"), Set.of(ESTEID2018_POLICY)),
+            Map.of(),
             List.of(ESTEID2018_POLICY),
             true
         );
@@ -154,10 +158,33 @@ class SubjectCertificatePolicyValidatorTest {
     }
 
     @Test
-    void whenIssuerAllowListIsEmpty_thenConstructionFails() {
+    void whenDenyListIsConfiguredAndAllowUnlistedIssuersIsFalse_thenConstructionFails() {
+        assertThatExceptionOfType(IllegalArgumentException.class)
+            .isThrownBy(() -> new SubjectCertificatePolicyValidator(
+                Map.of(),
+                List.of(ESTEID2018_POLICY),
+                false
+            ))
+            .withMessage("Certificate policy deny-list requires allowUnlistedIssuers to be true");
+    }
+
+    @Test
+    void whenAllowAndDenyListAreUsedAtTheSameTime_thenConstructionFails() {
+        assertThatExceptionOfType(IllegalArgumentException.class)
+            .isThrownBy(() -> new SubjectCertificatePolicyValidator(
+                allowedPolicies(ESTEID2018_POLICY),
+                List.of(ESTEID2018_POLICY),
+                true
+            ))
+            .withMessage("Certificate policy allow-list and deny-list cannot be enabled at the same time");
+    }
+
+    @Test
+    void whenIssuerHasNoAllowedPolicies_thenConstructionFails() {
         assertThatThrownBy(() -> new SubjectCertificatePolicyValidator(
             Map.of(ESTEID2018_TEST_ISSUER, Set.of()),
-            List.of(ESTEID2018_POLICY)
+            Set.of(),
+            false
         ))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("At least one allowed certificate policy is required for issuer "
@@ -176,7 +203,7 @@ class SubjectCertificatePolicyValidatorTest {
         when(certificate.getIssuerX500Principal())
             .thenReturn(ESTEID2018_TEST_ISSUER);
         final SubjectCertificatePolicyValidator validator =
-            new SubjectCertificatePolicyValidator(allowedPolicies(ESTEID2018_POLICY), Set.of());
+            new SubjectCertificatePolicyValidator(allowedPolicies(ESTEID2018_POLICY), Set.of(), false);
         assertThatExceptionOfType(UserCertificateDisallowedPolicyException.class)
             .isThrownBy(() -> validator.validateCertificatePolicies(certificate))
             .satisfies(exception -> {

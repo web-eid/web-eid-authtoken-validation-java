@@ -35,37 +35,33 @@ public final class SubjectCertificatePolicyValidator {
     private final boolean allowUnlistedIssuers;
 
     /**
-     * @deprecated Configure both allowed and fallback disallowed policies with
-     * {@link #SubjectCertificatePolicyValidator(Map, Collection)}.
+     * @deprecated Configure either allowed or disallowed policies with
+     * {@link #SubjectCertificatePolicyValidator(Map, Collection, boolean)}.
      */
     @Deprecated(since = "4.0.0")
     public SubjectCertificatePolicyValidator(Collection<ASN1ObjectIdentifier> disallowedSubjectCertificatePolicies) {
-        this(Map.of(), disallowedSubjectCertificatePolicies, false);
-    }
-
-    /**
-     * Creates a validator with strict allow-list validation enabled.
-     *
-     * @param allowedSubjectCertificatePolicies allowed policies grouped by exact certificate issuer
-     * @param disallowedSubjectCertificatePolicies fallback disallowed policies
-     * @throws IllegalArgumentException if a listed issuer has no allowed policies
-     */
-    public SubjectCertificatePolicyValidator(
-            Map<X500Principal, ? extends Collection<ASN1ObjectIdentifier>> allowedSubjectCertificatePolicies,
-            Collection<ASN1ObjectIdentifier> disallowedSubjectCertificatePolicies) {
-        this(allowedSubjectCertificatePolicies, disallowedSubjectCertificatePolicies, false);
+        this(Map.of(), disallowedSubjectCertificatePolicies, true);
     }
 
     /**
      * @param allowedSubjectCertificatePolicies allowed policies grouped by exact certificate issuer
-     * @param disallowedSubjectCertificatePolicies fallback disallowed policies
-     * @param allowUnlistedIssuers whether an active allow-list accepts unlisted issuers
-     * @throws IllegalArgumentException if a listed issuer has no allowed policies
+     * @param disallowedSubjectCertificatePolicies disallowed policies
+     * @param allowUnlistedIssuers whether an active allow-list accepts unlisted issuers;
+     *                             must be {@code true} when disallowed policies are configured
+     * @throws IllegalArgumentException if both policy lists are nonempty, if disallowed policies are configured
+     *                                  with {@code allowUnlistedIssuers} set to {@code false}, or if a listed issuer
+     *                                  has no allowed policies
      */
     public SubjectCertificatePolicyValidator(
             Map<X500Principal, ? extends Collection<ASN1ObjectIdentifier>> allowedSubjectCertificatePolicies,
             Collection<ASN1ObjectIdentifier> disallowedSubjectCertificatePolicies,
             boolean allowUnlistedIssuers) {
+        if (!allowedSubjectCertificatePolicies.isEmpty() && !disallowedSubjectCertificatePolicies.isEmpty()) {
+            throw new IllegalArgumentException("Certificate policy allow-list and deny-list cannot be enabled at the same time");
+        }
+        if (!disallowedSubjectCertificatePolicies.isEmpty() && !allowUnlistedIssuers) {
+            throw new IllegalArgumentException("Certificate policy deny-list requires allowUnlistedIssuers to be true");
+        }
         this.allowedSubjectCertificatePolicies = copyAllowedSubjectCertificatePolicies(allowedSubjectCertificatePolicies);
         this.disallowedSubjectCertificatePolicies = Set.copyOf(disallowedSubjectCertificatePolicies);
         this.allowUnlistedIssuers = allowUnlistedIssuers;
