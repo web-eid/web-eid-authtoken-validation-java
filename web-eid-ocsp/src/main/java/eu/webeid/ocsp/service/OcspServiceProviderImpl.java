@@ -21,26 +21,35 @@ public class OcspServiceProviderImpl implements OcspServiceProvider {
         this(designatedOcspServiceConfiguration, aiaOcspServiceConfiguration, null);
     }
 
-    public OcspServiceProviderImpl(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, AiaOcspServiceConfiguration aiaOcspServiceConfiguration, Collection<FallbackOcspServiceConfiguration> fallbackOcspServiceConfigurations) {
+    public OcspServiceProviderImpl(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, AiaOcspServiceConfiguration aiaOcspServiceConfiguration, Collection<FallbackOcspService> fallbackOcspServices) {
         designatedOcspService = designatedOcspServiceConfiguration != null ?
             new DesignatedOcspService(designatedOcspServiceConfiguration)
             : null;
         this.aiaOcspServiceConfiguration = Objects.requireNonNull(aiaOcspServiceConfiguration, "aiaOcspServiceConfiguration");
-        this.fallbackOcspServiceMap = buildFallbackOcspServiceMap(designatedOcspServiceConfiguration, fallbackOcspServiceConfigurations);
+        validateFallbackOcspServiceIssuers(designatedOcspServiceConfiguration, fallbackOcspServices);
+        this.fallbackOcspServiceMap = buildFallbackOcspServiceMap(fallbackOcspServices);
     }
 
-    private static Map<X509Certificate, FallbackOcspService> buildFallbackOcspServiceMap(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration, Collection<FallbackOcspServiceConfiguration> fallbackOcspServiceConfigurations) {
-        if (fallbackOcspServiceConfigurations != null) {
-            Map<X509Certificate, FallbackOcspService> fallbackOcspServices = new HashMap<>();
-            for (FallbackOcspServiceConfiguration configuration : fallbackOcspServiceConfigurations) {
-                if (designatedOcspServiceConfiguration != null && designatedOcspServiceConfiguration.supportsIssuer(configuration.getIssuerCertificate())) {
-                    throw new IllegalArgumentException("Fallback OCSP service must not be configured for an issuer that is supported by the designated OCSP service");
-                }
-                fallbackOcspServices.put(configuration.getIssuerCertificate(), new FallbackOcspService(configuration));
+    private static Map<X509Certificate, FallbackOcspService> buildFallbackOcspServiceMap(Collection<FallbackOcspService> fallbackOcspServices) {
+        if (fallbackOcspServices != null) {
+            Map<X509Certificate, FallbackOcspService> fallbackOcspServiceMap = new HashMap<>();
+            for (FallbackOcspService fallbackOcspService : fallbackOcspServices) {
+                fallbackOcspServiceMap.put(fallbackOcspService.getIssuerCertificate(), fallbackOcspService);
             }
-            return Map.copyOf(fallbackOcspServices);
+            return Map.copyOf(fallbackOcspServiceMap);
         }
         return Map.of();
+    }
+
+    private static void validateFallbackOcspServiceIssuers(DesignatedOcspServiceConfiguration designatedOcspServiceConfiguration,
+                                                           Collection<FallbackOcspService> fallbackOcspServices) {
+        if (designatedOcspServiceConfiguration != null && fallbackOcspServices != null) {
+            for (FallbackOcspService fallbackOcspService : fallbackOcspServices) {
+                if (designatedOcspServiceConfiguration.supportsIssuer(fallbackOcspService.getIssuerCertificate())) {
+                    throw new IllegalArgumentException("Fallback OCSP service must not be configured for an issuer that is supported by the designated OCSP service");
+                }
+            }
+        }
     }
 
     /**

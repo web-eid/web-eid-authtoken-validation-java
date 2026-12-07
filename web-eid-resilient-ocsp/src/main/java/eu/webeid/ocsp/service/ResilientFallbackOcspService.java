@@ -64,6 +64,11 @@ public class ResilientFallbackOcspService implements FallbackOcspService {
     }
 
     @Override
+    public X509Certificate getIssuerCertificate() {
+        return issuerCertificate;
+    }
+
+    @Override
     public Duration getMaxThisUpdateAge() {
         return maxThisUpdateAge;
     }

@@ -60,7 +60,8 @@ class ResilientOcspServiceProviderTest {
                     CertificateValidator.buildTrustAnchorsFromCertificates(List.of(first.issuer())),
                     CertificateValidator.buildCertStoreFromCertificates(List.of(first.issuer())),
                     OcspCertificateRevocationChecker.DEFAULT_THIS_UPDATE_AGE, OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
-            final var provider = new OcspServiceProviderImpl(null, aia, List.of(fallback));
+            final var provider = new OcspServiceProviderImpl(null, aia,
+                List.of(new ResilientFallbackOcspService(fallback)));
 
             assertThat(first.issuer().getSubjectX500Principal()).isEqualTo(second.issuer().getSubjectX500Principal());
             assertThat(first.issuer()).isNotEqualTo(second.issuer());
@@ -221,7 +222,7 @@ class ResilientOcspServiceProviderTest {
     }
 
     @Test
-    void whenFallbackOcspServiceConfigurationProvided_thenAiaServiceCarriesMatchingFallback() throws Exception {
+    void whenFallbackOcspServiceProvided_thenAiaServiceCarriesMatchingFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
         Set<TrustAnchor> trustedAnchors =
@@ -236,7 +237,7 @@ class ResilientOcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
         OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(),
-            List.of(fallbackConfiguration));
+            List.of(new ResilientFallbackOcspService(fallbackConfiguration)));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
         assertThat(service).isInstanceOf(AiaOcspService.class);
@@ -256,7 +257,7 @@ class ResilientOcspServiceProviderTest {
     }
 
     @Test
-    void whenFallbackOcspServiceConfigurationDoesNotMatchIssuer_thenAiaServiceCarriesNoFallback() throws Exception {
+    void whenFallbackOcspServiceDoesNotMatchIssuer_thenAiaServiceCarriesNoFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
         Set<TrustAnchor> trustedAnchors =
@@ -270,14 +271,14 @@ class ResilientOcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
         OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(),
-            List.of(fallbackConfiguration));
+            List.of(new ResilientFallbackOcspService(fallbackConfiguration)));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
         assertThat(service.getFallbackService()).isEmpty();
     }
 
     @Test
-    void whenFallbackConfigurationsIsNull_thenServiceHasNoFallback() throws Exception {
+    void whenFallbackServicesAreNull_thenServiceHasNoFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(), null);
 
@@ -289,7 +290,7 @@ class ResilientOcspServiceProviderTest {
     }
 
     @Test
-    void whenFallbackConfigurationsIsEmpty_thenServiceHasNoFallback() throws Exception {
+    void whenFallbackServicesAreEmpty_thenServiceHasNoFallback() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(), List.of());
 
@@ -315,7 +316,8 @@ class ResilientOcspServiceProviderTest {
         AiaOcspServiceConfiguration aiaConfiguration = getAiaOcspServiceProvider2018Configuration();
 
         assertThatExceptionOfType(IllegalArgumentException.class)
-            .isThrownBy(() -> new OcspServiceProviderImpl(designatedConfiguration, aiaConfiguration, List.of(fallbackConfiguration)))
+            .isThrownBy(() -> new OcspServiceProviderImpl(designatedConfiguration, aiaConfiguration,
+                List.of(new ResilientFallbackOcspService(fallbackConfiguration))))
             .withMessage("Fallback OCSP service must not be configured for an issuer that is supported by the designated OCSP service");
     }
 
@@ -339,7 +341,8 @@ class ResilientOcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
         OcspServiceProvider provider = new OcspServiceProviderImpl(designatedConfiguration,
-            getAiaOcspServiceProvider2018Configuration(), List.of(fallbackConfiguration));
+            getAiaOcspServiceProvider2018Configuration(),
+            List.of(new ResilientFallbackOcspService(fallbackConfiguration)));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
         assertThat(service).isInstanceOf(AiaOcspService.class);
@@ -348,7 +351,7 @@ class ResilientOcspServiceProviderTest {
     }
 
     @Test
-    void whenDuplicateIssuerFallbackConfigurations_thenLastOneWins() throws Exception {
+    void whenDuplicateIssuerFallbackServices_thenLastOneWins() throws Exception {
         X509Certificate userCert = getJaakKristjanEsteid2018Cert();
         List<X509Certificate> trustedCertificates = List.of(getTestEsteid2018CA(), getTestEsteid2015CA());
         Set<TrustAnchor> trustedAnchors =
@@ -369,7 +372,8 @@ class ResilientOcspServiceProviderTest {
             OcspCertificateRevocationChecker.DEFAULT_NEXT_UPDATE_AGE, true);
 
         OcspServiceProvider provider = new OcspServiceProviderImpl(null, getAiaOcspServiceProvider2018Configuration(),
-            List.of(firstConfiguration, lastConfiguration));
+            List.of(new ResilientFallbackOcspService(firstConfiguration),
+                new ResilientFallbackOcspService(lastConfiguration)));
         OcspService service = provider.getService(userCert, getTestEsteid2018CA());
 
         Optional<FallbackOcspService> fallbackOpt = service.getFallbackService();
