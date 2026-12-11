@@ -3,8 +3,6 @@
 
 package eu.webeid.example.config;
 
-import static eu.webeid.example.config.ValidationConfiguration.ESTEID_TEST_DOCUMENT_POLICIES;
-
 import eu.webeid.security.exceptions.JceException;
 import eu.webeid.security.validator.AuthTokenValidator;
 import eu.webeid.security.validator.AuthTokenValidatorBuilder;
@@ -15,6 +13,8 @@ import org.springframework.context.annotation.Primary;
 import javax.security.auth.x500.X500Principal;
 import java.net.URI;
 import java.util.List;
+
+import static eu.webeid.example.config.ValidationConfiguration.ESTEID_TEST_DOCUMENT_POLICIES;
 
 /**
  * Provides an {@link AuthTokenValidator} that does not call the real OCSP service.
@@ -28,12 +28,12 @@ public class TestValidatorConfiguration {
     @Bean
     @Primary
     AuthTokenValidator validatorWithoutOcspCall(ValidationConfiguration validationConfiguration,
-                                               YAMLConfig yamlConfig) throws JceException {
+                                               WebEidAuthTokenProperties authTokenProperties) throws JceException {
         AuthTokenValidatorBuilder authTokenValidatorBuilder = new AuthTokenValidatorBuilder()
-            .withSiteOrigin(URI.create(yamlConfig.getLocalOrigin()))
+            .withSiteOrigin(URI.create(authTokenProperties.validation().localOrigin()))
             .allowUnlistedIssuers(true)
             .withTrustedCertificateAuthorities(validationConfiguration.loadTrustedCACertificatesFromCerFiles())
-            .withTrustedCertificateAuthorities(validationConfiguration.loadTrustedCACertificatesFromTrustStore(yamlConfig))
+            .withTrustedCertificateAuthorities(validationConfiguration.loadTrustedCACertificatesFromTrustStore(authTokenProperties))
 
             // Do not call the real OCSP service in tests.
             .withCertificateRevocationChecker((subjectCertificate, issuerCertificate) -> List.of());

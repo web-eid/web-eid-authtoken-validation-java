@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: Estonian Information System Authority
 // SPDX-License-Identifier: MIT
 
-package eu.webeid.example.config;
+package eu.webeid.example.security;
 
-import org.springframework.beans.factory.ObjectFactory;
 import eu.webeid.security.challenge.ChallengeNonce;
 import eu.webeid.security.challenge.ChallengeNonceStore;
-
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.ObjectFactory;
 
 public class SessionBackedChallengeNonceStore implements ChallengeNonceStore {
 
