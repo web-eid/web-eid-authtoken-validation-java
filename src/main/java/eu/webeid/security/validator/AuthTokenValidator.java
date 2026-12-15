@@ -13,8 +13,6 @@ import eu.webeid.security.util.Strings;
  */
 public interface AuthTokenValidator {
 
-    String CURRENT_TOKEN_FORMAT_VERSION = "web-eid:1";
-
     /**
      * Parses the Web eID authentication token signed by the subject.
      *

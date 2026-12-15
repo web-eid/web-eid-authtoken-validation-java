@@ -4,9 +4,13 @@
 package eu.webeid.example;
 
 import eu.webeid.example.config.TestValidatorConfiguration;
+import eu.webeid.example.service.dto.DigestDTO;
 import eu.webeid.example.testutil.Dates;
 import eu.webeid.example.testutil.HttpHelper;
 import eu.webeid.example.testutil.ObjectMother;
+import eu.webeid.security.authtoken.WebEidAuthToken;
+import eu.webeid.security.challenge.ChallengeNonce;
+import eu.webeid.security.util.DateAndTime;
 import io.jsonwebtoken.Clock;
 import org.digidoc4j.Container;
 import org.digidoc4j.SignatureBuilder;
@@ -15,6 +19,7 @@ import org.digidoc4j.impl.asic.asice.AsicESignatureBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,21 +33,20 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import eu.webeid.example.service.dto.DigestDTO;
-import eu.webeid.security.challenge.ChallengeNonce;
-import eu.webeid.security.util.DateAndTime;
 
 import java.util.Date;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mockStatic;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mockStatic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -81,6 +85,16 @@ public class WebApplicationTest {
         assertTrue(content.contains("<meta id=\"csrfheadername\" name=\"csrfheadername\" content=\"X-CSRF-TOKEN\"/>"));
     }
 
+    @Test
+    void mobileLoginRendersSessionCsrfMetaTags() throws Exception {
+        String html = mvcBuilder.build().perform(get("/auth/mobile/login"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).containsPattern("id=\"csrftoken\" content=\"[^\"]+\"")
+            .contains("id=\"csrfheadername\" content=\"X-CSRF-TOKEN\"");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"{", "null", "{}", "{\"auth-token\":null}"})
     void whenAuthenticationRequestIsMalformedOrMissingToken_thenReturnsUnauthorized(String body) throws Exception {
@@ -115,8 +129,13 @@ public class WebApplicationTest {
                 && cookie.contains("Secure")));
     }
 
-    @Test
-    public void testHappyFlow_LoginPrepareSignDownload() throws Exception {
+    static Stream<WebEidAuthToken> provideAuthToken() {
+        return Stream.of(ObjectMother.VALID_AUTH_TOKEN, ObjectMother.VALID_WEB_EID_1_1AUTH_TOKEN);
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideAuthToken")
+    public void testHappyFlow_LoginPrepareSignDownload(WebEidAuthToken authToken) throws Exception {
 
         try (var mockedClock = mockStatic(DateAndTime.DefaultClock.class);
              var mockedSignatureBuilder = mockStatic(SignatureBuilder.class)) {
@@ -129,9 +148,9 @@ public class WebApplicationTest {
             session.setAttribute("challenge-nonce", new ChallengeNonce(ObjectMother.VALID_CHALLENGE_NONCE, DateAndTime.utcNow().plusMinutes(1)));
 
             // Act and assert
-            mvcBuilder.build().perform(get("/auth/challenge"));
+            mvcBuilder.build().perform(post("/auth/challenge").with(csrf()));
 
-            MvcResult result = HttpHelper.login(mvcBuilder, session, ObjectMother.mockAuthToken());
+            MvcResult result = HttpHelper.login(mvcBuilder, session, authToken);
             session = (MockHttpSession) result.getRequest().getSession();
             MockHttpServletResponse response = result.getResponse();
             assertEquals("{\"sub\":\"JAAK-KRISTJAN JÕEORG\",\"auth\":\"[ROLE_USER]\"}", response.getContentAsString());
