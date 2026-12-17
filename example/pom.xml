@@ -24,7 +24,7 @@
 		<webeid.version>4.0.0-SNAPSHOT</webeid.version>
 		<digidoc4j.version>6.2.0</digidoc4j.version>
 		<!-- Align shared dependencies with authtoken-validation rather than Spring Boot's older defaults. -->
-		<jackson-bom.version>2.23.0</jackson-bom.version>
+		<jackson-bom.version>3.1.2</jackson-bom.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<bouncycastle.version>1.87</bouncycastle.version> <!-- The explicit bcutil dependency can be removed once DigiDoc4j supports BC 1.87. -->
 		<jib.version>3.5.2</jib.version>

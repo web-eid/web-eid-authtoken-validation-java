@@ -3,8 +3,6 @@
 
 package eu.webeid.example.security.ajax;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import tools.jackson.core.JsonProcessingException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.ObjectWriter;
 import jakarta.servlet.http.HttpServletRequest;

@@ -3,7 +3,7 @@
 
 package eu.webeid.example.security;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.ObjectReader;
 import eu.webeid.example.security.ajax.AjaxAuthenticationFailureHandler;
@@ -63,7 +63,7 @@ public class WebEidAjaxLoginProcessingFilter extends AbstractAuthenticationProce
         final AuthTokenDTO authTokenDTO;
         try {
             authTokenDTO = OBJECT_READER.readValue(request.getReader());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new AuthenticationServiceException("Invalid authentication request", e);
         }
         if (authTokenDTO == null || authTokenDTO.token() == null) {
