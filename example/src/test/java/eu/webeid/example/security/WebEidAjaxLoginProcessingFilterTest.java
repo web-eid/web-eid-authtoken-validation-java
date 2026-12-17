@@ -67,8 +67,8 @@ class WebEidAjaxLoginProcessingFilterTest {
         when(request.getReader()).thenReturn(new BufferedReader(new StringReader("{")));
         final AuthenticationManager manager = mock(AuthenticationManager.class);
 
-        assertThatThrownBy(() -> new WebEidAjaxLoginProcessingFilter("/auth/login", manager)
-                .attemptAuthentication(request, mock(HttpServletResponse.class)))
+        WebEidAjaxLoginProcessingFilter webEidAjaxLoginProcessingFilter = new WebEidAjaxLoginProcessingFilter("/auth/login", manager);
+        assertThatThrownBy(() -> webEidAjaxLoginProcessingFilter.attemptAuthentication(request, mock(HttpServletResponse.class)))
                 .isInstanceOf(AuthenticationServiceException.class)
                 .hasCauseInstanceOf(JacksonException.class);
         verifyNoInteractions(manager);
