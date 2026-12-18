@@ -16,6 +16,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.skyscreamer.jsonassert.JSONAssert;
+import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -134,14 +136,16 @@ public class WebApplicationTest {
             MvcResult result = HttpHelper.login(mvcBuilder, session, ObjectMother.mockAuthToken());
             session = (MockHttpSession) result.getRequest().getSession();
             MockHttpServletResponse response = result.getResponse();
-            assertEquals("{\"sub\":\"JAAK-KRISTJAN JÕEORG\",\"auth\":\"[ROLE_USER]\"}", response.getContentAsString());
+            JSONAssert.assertEquals("{\"auth\":\"[ROLE_USER]\",\"sub\":\"JAAK-KRISTJAN JÕEORG\"}",
+                response.getContentAsString(), JSONCompareMode.STRICT);
 
             response = mvcBuilder.build()
                 .perform(get("/auth/user").session(session))
                 .andReturn()
                 .getResponse();
             assertEquals(HttpStatus.OK.value(), response.getStatus());
-            assertEquals("{\"sub\":\"JAAK-KRISTJAN JÕEORG\",\"auth\":\"[ROLE_USER]\"}", response.getContentAsString());
+            JSONAssert.assertEquals("{\"sub\":\"JAAK-KRISTJAN JÕEORG\",\"auth\":\"[ROLE_USER]\"}",
+                response.getContentAsString(), JSONCompareMode.STRICT);
 
             /* Example how to test file upload.
             response = HttpHelper.upload(mvcBuilder, session, mockMultipartFile());

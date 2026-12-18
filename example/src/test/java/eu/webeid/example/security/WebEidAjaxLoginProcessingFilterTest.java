@@ -3,7 +3,7 @@
 
 package eu.webeid.example.security;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import eu.webeid.example.security.dto.AuthTokenDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -67,10 +67,10 @@ class WebEidAjaxLoginProcessingFilterTest {
         when(request.getReader()).thenReturn(new BufferedReader(new StringReader("{")));
         final AuthenticationManager manager = mock(AuthenticationManager.class);
 
-        assertThatThrownBy(() -> new WebEidAjaxLoginProcessingFilter("/auth/login", manager)
-                .attemptAuthentication(request, mock(HttpServletResponse.class)))
+        WebEidAjaxLoginProcessingFilter webEidAjaxLoginProcessingFilter = new WebEidAjaxLoginProcessingFilter("/auth/login", manager);
+        assertThatThrownBy(() -> webEidAjaxLoginProcessingFilter.attemptAuthentication(request, mock(HttpServletResponse.class)))
                 .isInstanceOf(AuthenticationServiceException.class)
-                .hasCauseInstanceOf(JsonProcessingException.class);
+                .hasCauseInstanceOf(JacksonException.class);
         verifyNoInteractions(manager);
     }
 }

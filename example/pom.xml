@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.5.16</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>eu.webeid.example</groupId>
@@ -22,12 +22,16 @@
 		<java.version>17</java.version>
 		<maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
 		<webeid.version>4.0.0-SNAPSHOT</webeid.version>
-		<digidoc4j.version>6.2.0</digidoc4j.version>
-		<!-- Align shared dependencies with authtoken-validation rather than Spring Boot's older defaults. -->
-		<jackson-bom.version>2.23.0</jackson-bom.version>
-		<slf4j.version>2.0.20</slf4j.version>
+		<digidoc4j.version>6.2.1</digidoc4j.version>
 		<bouncycastle.version>1.87</bouncycastle.version> <!-- The explicit bcutil dependency can be removed once DigiDoc4j supports BC 1.87. -->
-		<jib.version>3.5.2</jib.version>
+        <!--
+        Added because Jackson 3 deliberately continues using the 2.x annotations artifact. There is no corresponding stable Jackson 3 annotations artifact.
+        Spring Boot imports its Jackson 2 BOM before the Jackson 3 BOM, so Boot’s 2.21 annotations override the 2.23 annotations required by Jackson Databind 3.3.1.
+        Keep until jackson-2-bom.version to the latest 2.23.1 is solved
+        -->
+		<jackson-2-bom.version>2.23.1</jackson-2-bom.version>
+		<jackson-bom.version>3.3.1</jackson-bom.version>
+		<jib.version>3.5.4</jib.version>
 		<maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
 	</properties>
 
