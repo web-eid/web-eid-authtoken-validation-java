@@ -36,7 +36,7 @@
             </p>
         </div>
 
-        <script type="module">
+        <script type="module" th:inline="javascript">
             import {csrfHeader} from "/js/csrf.js";
             import { showErrorMessage, checkHttpError } from "/js/errors.js";
             import { parsePayload } from "/js/payload.js";
@@ -46,6 +46,7 @@
             (async () => {
                 const payload = parsePayload("Signing");
                 const path = window.location.pathname;
+                const apiOrigin = /*[[${apiOrigin}]]*/ "";
                 const allowedEndpoints = ["/sign/mobile/certificate", "/sign/mobile/signature"];
                 if (!allowedEndpoints.includes(path)) {
                     const error = new Error("Unexpected callback path: " + path);
@@ -53,7 +54,7 @@
                     throw error;
                 }
 
-                const endpoint = path;
+                const endpoint = apiOrigin + path;
                 const response = await fetch(endpoint, {
                     method: "POST",
                     headers: {

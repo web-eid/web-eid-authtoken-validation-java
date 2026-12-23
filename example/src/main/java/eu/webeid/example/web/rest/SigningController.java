@@ -3,6 +3,7 @@
 
 package eu.webeid.example.web.rest;
 
+import eu.webeid.example.config.WebEidMobileProperties;
 import eu.webeid.example.security.WebEidAuthentication;
 import eu.webeid.example.service.MobileSigningService;
 import eu.webeid.example.service.MobileSigningService.MobileInitRequest;
@@ -36,10 +37,13 @@ public class SigningController {
 
     private final SigningService signingService;
     private final MobileSigningService mobileSigningService;
+    private final WebEidMobileProperties webEidMobileProperties;
 
-    public SigningController(SigningService signingService, MobileSigningService mobileSigningService) {
+    public SigningController(SigningService signingService, MobileSigningService mobileSigningService,
+                             WebEidMobileProperties webEidMobileProperties) {
         this.signingService = signingService;
         this.mobileSigningService = mobileSigningService;
+        this.webEidMobileProperties = webEidMobileProperties;
     }
 
     @PostMapping("prepare")
@@ -59,7 +63,7 @@ public class SigningController {
 
     @GetMapping("mobile/certificate")
     public ModelAndView mobileCertificateResponse() {
-        return new ModelAndView("webeid-callback");
+        return new ModelAndView("webeid-callback", "apiOrigin", webEidMobileProperties.apiOrigin());
     }
 
     @PostMapping("mobile/certificate")
@@ -69,7 +73,7 @@ public class SigningController {
 
     @GetMapping("mobile/signature")
     public ModelAndView mobileSignatureResponse() {
-        return new ModelAndView("webeid-callback");
+        return new ModelAndView("webeid-callback", "apiOrigin", webEidMobileProperties.apiOrigin());
     }
 
     @PostMapping("mobile/signature")

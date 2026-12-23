@@ -76,7 +76,8 @@ public class ApplicationConfiguration {
             http
                 .addFilterBefore(new WebEidMobileAuthInitFilter("/auth/mobile/init", "/auth/mobile/login",
                     challengeNonceGenerator, webEidMobileProperties, webEidAuthTokenProperties), WebEidChallengeNonceFilter.class)
-                .addFilterBefore(new WebEidLoginPageGeneratingFilter("/auth/mobile/login", "/auth/login",
+                .addFilterBefore(new WebEidLoginPageGeneratingFilter("/auth/mobile/login",
+                    webEidMobileProperties.apiOrigin() + "/auth/login",
                     templateEngineProvider.getObject(), csrfConfig.isUseSpaConfiguration()), UsernamePasswordAuthenticationFilter.class);
         }
         return http

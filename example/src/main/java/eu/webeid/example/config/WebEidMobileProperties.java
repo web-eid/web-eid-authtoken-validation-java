@@ -14,6 +14,8 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "web-eid-mobile")
 public record WebEidMobileProperties(
     @NotBlank @Pattern(regexp = "^.*(?:[^/]|://)$", message = "Base URI must not have a trailing slash") String baseRequestUri,
+    @DefaultValue("") @Pattern(regexp = "^(?:|https://[A-Za-z0-9.-]+(:\\d{1,5})?)$",
+        message = "API origin must be empty or in the form of 'https://' <hostname> [ ':' <port> ]") String apiOrigin,
     @DefaultValue("true") boolean enabled,
     boolean requestSigningCert) {
 }

@@ -6,4 +6,6 @@ web-eid-auth-token:
     use-spa-configuration: true
     cookie-domain: "id.ee"
   validation:
-    local-origin: "https://www.id.ee"
+    local-origin: "https://id.ee"
+web-eid-mobile:
+  api-origin: "https://idauth.id.ee"

@@ -13,6 +13,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,20 +25,35 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SpaCsrfCrossOriginTest {
 
-    private static final String API = "https://api.id.ee";
-    private static final String SPA_ORIGIN = "https://www.id.ee";
+    private static final String API = "https://idauth.id.ee";
+    private static final String SPA_ORIGIN = "https://id.ee";
 
     @Autowired
     private MockMvc mvc;
 
     @Test
     void mobileLoginUsesCsrfCookie() throws Exception {
-        MockHttpServletResponse response = mvc.perform(get(API + "/auth/mobile/login").secure(true))
+        MockHttpServletResponse response = mvc.perform(get(SPA_ORIGIN + "/auth/mobile/login").secure(true))
             .andExpect(status().isOk())
             .andReturn().getResponse();
 
         assertThat(response.getCookie("WEBEID-XSRF-TOKEN")).isNotNull();
-        assertThat(response.getContentAsString()).doesNotContain("id=\"csrftoken\"", "id=\"csrfheadername\"");
+        assertThat(response.getContentAsString())
+            .doesNotContain("id=\"csrftoken\"", "id=\"csrfheadername\"")
+            .contains("fetch(\"https://idauth.id.ee/auth/login\"");
+    }
+
+    @Test
+    void mobileSigningCallbackUsesConfiguredApiOrigin() throws Exception {
+        MockHttpServletResponse response = mvc.perform(get(SPA_ORIGIN + "/sign/mobile/certificate")
+                .with(user("user").roles("USER"))
+                .secure(true))
+            .andExpect(status().isOk())
+            .andReturn().getResponse();
+
+        assertThat(response.getContentAsString())
+            .contains("const apiOrigin = \"https://idauth.id.ee\";")
+            .contains("const endpoint = apiOrigin + path;");
     }
 
     @Test
