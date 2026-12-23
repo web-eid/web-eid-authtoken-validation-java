@@ -226,7 +226,7 @@ protected void doFilterInternal(@NonNull HttpServletRequest request,
 }
 ```
 
-The standard challenge filter is always registered in the Spring Security filter chain in ApplicationConfiguration. The mobile initialization and login-page filters are registered when `web-eid-mobile.enabled` is `true` (the default).
+The standard challenge filter is always registered in the Spring Security filter chain in ApplicationConfiguration. The mobile initialization and login-page filters, mobile signing controller and mobile signing service are registered when `web-eid-mobile.enabled` is `true` (the default).
 See the full implementation [here](example/src/main/java/eu/webeid/example/config/ApplicationConfiguration.java):
 ```java
 http.addFilterBefore(new WebEidChallengeNonceFilter("/auth/challenge", challengeNonceGenerator),
@@ -280,7 +280,7 @@ Reuse your existing challenge nonce generator and store, trusted CA configuratio
 3. Use `Secure`, `HttpOnly`, `SameSite=Lax` for the pre-authentication session cookie so it accompanies the return from the app. Keep CSRF protection on POST endpoints and protect the login page against XSS. Callback fragments are untrusted input; the CSRF token alone does not authenticate them. See the architecture document's [security assumptions](https://github.com/web-eid/web-eid-for-mobile-architecture-doc#security-assumptions).
 4. Add a mobile login button that calls the init endpoint and opens the returned `authUri` ([front end](example/src/main/resources/templates/index.html)). Keep the existing desktop login control.
 
-Optional mobile signing is demonstrated by [SigningController](example/src/main/java/eu/webeid/example/web/rest/SigningController.java) and [MobileSigningService](example/src/main/java/eu/webeid/example/service/MobileSigningService.java). A validated signing certificate returned during authentication can be stored with its supported algorithms to skip the separate certificate request. Check that the signing certificate belongs to the authenticated user before preparing the data to sign.
+Optional mobile signing is demonstrated by [MobileSigningController](example/src/main/java/eu/webeid/example/web/rest/MobileSigningController.java) and [MobileSigningService](example/src/main/java/eu/webeid/example/service/MobileSigningService.java). A validated signing certificate returned during authentication can be stored with its supported algorithms to skip the separate certificate request. Check that the signing certificate belongs to the authenticated user before preparing the data to sign.
 
 # Table of contents
 

@@ -16,6 +16,7 @@ import eu.webeid.example.service.dto.SignatureAlgorithmDTO;
 import eu.webeid.security.authtoken.SupportedSignatureAlgorithm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Objects;
 
 @Component
+@ConditionalOnProperty(name = "web-eid-mobile.enabled", havingValue = "true", matchIfMissing = true)
 public class MobileSigningService {
     public static final String CERTIFICATE_RESPONSE_PATH = "/sign/mobile/certificate";
     public static final String SIGNATURE_RESPONSE_PATH = "/sign/mobile/signature";
