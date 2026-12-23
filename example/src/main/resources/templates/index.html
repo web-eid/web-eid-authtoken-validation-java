@@ -66,7 +66,7 @@
                                 <li><a href="#for-developers">For developers</a></li>
                             </ul>
                         </li>
-                        <li th:if="${@environment.getProperty('web-eid-mobile.enabled')}">
+                        <li th:if="${webEidMobileProperties.enabled()}">
                             <a href="#usage-without-plugin">Usage without Web eID plugin</a>
                             <ul>
                                 <li><a href="#documentation-mobile">Documentation</a></li>
@@ -433,7 +433,7 @@
                         </div>
                     </div>
 
-                    <div th:if="${@environment.getProperty('web-eid-mobile.enabled')}">
+                    <div th:if="${webEidMobileProperties.enabled()}">
                         <hr />
                         <h3><a id="usage-without-plugin"></a>Usage without Web eID plugin</h3>
                         <p>

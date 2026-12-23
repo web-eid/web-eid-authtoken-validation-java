@@ -86,6 +86,15 @@ public class WebApplicationTest {
     }
 
     @Test
+    void mobileAuthenticationControlsAreRenderedWhenEnabledByDefault() throws Exception {
+        String html = mvcBuilder.build().perform(get("/"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("id=\"webeid-mobile-auth-button\"");
+    }
+
+    @Test
     void mobileLoginRendersSessionCsrfMetaTags() throws Exception {
         String html = mvcBuilder.build().perform(get("/auth/mobile/login"))
             .andExpect(status().isOk())
