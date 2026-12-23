@@ -125,9 +125,10 @@ public class AuthTokenValidatorBuilder {
     }
 
     /**
-     * Turns off user certificate revocation check (with OCSP and/or CRL).
+     * Turns off revocation checking (with OCSP and/or CRL) for the authentication certificate and any signing
+     * certificates included in a Web eID 1.1 token.
      * <p>
-     * <b>Turning off user certificate revocation check is dangerous and should be used only in
+     * <b>Turning off certificate revocation checking is dangerous and should be used only in
      * exceptional circumstances.</b>
      * By default, the revocation check is turned on.
      *
@@ -135,7 +136,7 @@ public class AuthTokenValidatorBuilder {
      */
     public AuthTokenValidatorBuilder withoutUserCertificateRevocationCheck() {
         configuration.setUserCertificateRevocationCheckDisabled();
-        LOG.warn("User certificate revocation check is disabled, " +
+        LOG.warn("Certificate revocation check is disabled, " +
             "you should turn off the revocation check only in exceptional circumstances");
         return this;
     }
@@ -157,7 +158,8 @@ public class AuthTokenValidatorBuilder {
     }
 
     /**
-     * Configures a custom certificate revocation checker for validating user certificate revocation status.
+     * Configures a custom certificate revocation checker for validating authentication and signing certificate
+     * revocation status.
      * <p>
      * When set, the platform (provider default) revocation mechanism is disabled and revocation checking is
      * delegated to the given {@link CertificateRevocationChecker}. This option is mutually exclusive with
@@ -172,8 +174,8 @@ public class AuthTokenValidatorBuilder {
     }
 
     /**
-     * Configures a custom {@link PKIXRevocationChecker} to be used as the revocation mechanism during user certificate
-     * validation with platform PKIX.
+     * Configures a custom {@link PKIXRevocationChecker} to be used as the revocation mechanism during authentication
+     * and signing certificate validation with platform PKIX.
      * <p>
      * When set, this checker replaces the platform (provider default) {@link PKIXRevocationChecker}. This option is
      * mutually exclusive with {@link #withCertificateRevocationChecker(CertificateRevocationChecker)}

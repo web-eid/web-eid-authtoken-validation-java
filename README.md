@@ -125,7 +125,7 @@ Once the prerequisites have been met, the authentication token validator itself 
 The mandatory parameters are the website origin (the URL serving the web application, see section [_Basic usage_](#basic-usage) below) and trusted certificate authorities.
 The authentication token validator will be used in the login processing component of your web application authentication framework; it is thread-safe and should be scoped as a singleton.
 
-Certificate revocation checking is enabled automatically using the platform OCSP implementation. No additional OCSP configuration is needed for normal use.
+Certificate revocation checking is enabled automatically using the platform OCSP implementation. For Web eID 1.1 tokens, both the authentication certificate and every included signing certificate are checked. No additional OCSP configuration is needed for normal use.
 
 ```java
 import java.io.IOException;
@@ -451,7 +451,7 @@ toTitleCase(CertificateData.getSubjectSurname(userCertificate).orElseThrow()); /
 
 ## Extended configuration
 
-The default validator uses the platform OCSP implementation to check certificate revocation. A revoked certificate or an unsuccessful revocation check causes authentication to fail.
+The default validator uses the platform OCSP implementation to check certificate revocation. For Web eID 1.1 tokens, this applies to both the authentication certificate and every included signing certificate. A revoked certificate or an unsuccessful revocation check causes authentication to fail.
 
 Certificate policy allow-lists are selected by the subject certificate's exact issuer `X500Principal`. At build time, production Estonian identity-document policies from `ESTEID_PRODUCTION_DOCUMENT_POLICIES` are used when both the configured allow-list and deny-list are empty. Allow-lists and deny-lists cannot be configured together. Allow-list validation is strict by default: a matching issuer must contain one of its configured policy OIDs, and an issuer without an allow-list entry is rejected. Calling `withAllowedCertificatePolicies(issuer)` without policy OIDs removes that issuer's entry. If no allow-list or deny-list entries remain, the Estonian defaults are used.
 

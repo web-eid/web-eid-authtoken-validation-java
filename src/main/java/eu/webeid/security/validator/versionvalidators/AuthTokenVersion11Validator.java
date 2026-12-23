@@ -8,9 +8,11 @@ import eu.webeid.security.authtoken.SupportedSignatureAlgorithm;
 import eu.webeid.security.authtoken.UnverifiedSigningCertificate;
 import eu.webeid.security.authtoken.WebEidAuthToken;
 import eu.webeid.security.certificate.CertificateLoader;
+import eu.webeid.security.certificate.CertificateValidator;
 import eu.webeid.security.exceptions.AuthTokenException;
 import eu.webeid.security.exceptions.AuthTokenParseException;
 import eu.webeid.security.exceptions.CertificateDecodingException;
+import eu.webeid.security.util.DateAndTime;
 import eu.webeid.security.validator.AuthTokenSignatureValidator;
 import eu.webeid.security.validator.AuthTokenValidationConfiguration;
 import eu.webeid.security.validator.ValidationInfo;
@@ -22,13 +24,9 @@ import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 
 import javax.security.auth.x500.X500Principal;
-import java.security.cert.CertPath;
-import java.security.cert.CertPathValidator;
 import java.security.cert.CertStore;
 import java.security.cert.CertificateExpiredException;
-import java.security.cert.CertificateFactory;
 import java.security.cert.CertificateNotYetValidException;
-import java.security.cert.PKIXParameters;
 import java.security.cert.TrustAnchor;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
@@ -51,6 +49,7 @@ class AuthTokenVersion11Validator extends AuthTokenVersion1Validator implements 
 
     private final Set<TrustAnchor> trustedCACertificateAnchors;
     private final CertStore trustedCACertificateCertStore;
+    private final AuthTokenValidationConfiguration configuration;
 
     public AuthTokenVersion11Validator(
         SubjectCertificatePolicyValidator policyValidator,
@@ -68,6 +67,7 @@ class AuthTokenVersion11Validator extends AuthTokenVersion1Validator implements 
         );
         this.trustedCACertificateAnchors = trustedCACertificateAnchors;
         this.trustedCACertificateCertStore = trustedCACertificateCertStore;
+        this.configuration = configuration;
     }
 
     @Override
@@ -85,7 +85,7 @@ class AuthTokenVersion11Validator extends AuthTokenVersion1Validator implements 
             validateSameIssuer(subjectCertificate, signingCertificate);
             validateSigningCertificateValidity(signingCertificate);
             validateKeyUsage(signingCertificate);
-            validateSigningCertificateChain(signingCertificate);
+            validateSigningCertificateTrustAndRevocation(signingCertificate);
         }
 
         return validationInfo;
@@ -172,21 +172,21 @@ class AuthTokenVersion11Validator extends AuthTokenVersion1Validator implements 
         }
     }
 
-    private void validateSigningCertificateChain(X509Certificate signingCertificate)
+    private void validateSigningCertificateTrustAndRevocation(X509Certificate signingCertificate)
             throws AuthTokenParseException {
         try {
-            CertificateFactory certificateFactory = CertificateFactory.getInstance("X.509");
-
-            CertPath certPath = certificateFactory.generateCertPath(List.of(signingCertificate));
-
-            PKIXParameters parameters = new PKIXParameters(trustedCACertificateAnchors);
-            parameters.addCertStore(trustedCACertificateCertStore);
-            parameters.setRevocationEnabled(false);
-
-            CertPathValidator validator = CertPathValidator.getInstance("PKIX");
-            validator.validate(certPath, parameters);
+            CertificateValidator.validateCertificateTrustAndRevocation(
+                signingCertificate,
+                trustedCACertificateAnchors,
+                trustedCACertificateCertStore,
+                DateAndTime.DefaultClock.getInstance().now(),
+                configuration.getRevocationMode(),
+                configuration.getCertificateRevocationChecker(),
+                configuration.getPkixRevocationChecker(),
+                configuration.isPlatformOcspNonceEnabled()
+            );
         } catch (Exception e) {
-            throw new AuthTokenParseException("Signing certificate chain validation failed", e);
+            throw new AuthTokenParseException("Signing certificate trust or revocation validation failed", e);
         }
     }
 

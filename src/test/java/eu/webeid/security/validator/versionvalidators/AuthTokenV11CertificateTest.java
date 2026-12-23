@@ -13,12 +13,15 @@ import eu.webeid.security.authtoken.WebEidAuthToken;
 import eu.webeid.security.certificate.CertificateLoader;
 import eu.webeid.security.exceptions.AuthTokenParseException;
 import eu.webeid.security.exceptions.CertificateDecodingException;
+import eu.webeid.security.exceptions.CertificateRevokedException;
 import eu.webeid.security.testutil.AbstractTestWithValidator;
+import eu.webeid.security.testutil.AuthTokenValidators;
 import eu.webeid.security.util.DateAndTime;
 import eu.webeid.security.validator.AuthTokenSignatureValidator;
 import eu.webeid.security.validator.AuthTokenValidationConfiguration;
 import eu.webeid.security.validator.ValidationInfo;
 import eu.webeid.security.validator.certvalidators.SubjectCertificatePolicyValidator;
+import eu.webeid.security.validator.revocationcheck.CertificateRevocationChecker;
 import org.bouncycastle.asn1.x509.Extension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ import java.security.cert.CertStore;
 import java.security.cert.CertificateException;
 import java.security.cert.TrustAnchor;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -90,6 +94,32 @@ class AuthTokenV11CertificateTest extends AbstractTestWithValidator {
         assertThatCode(() -> validator
             .validate(validV11AuthToken, VALID_CHALLENGE_NONCE))
             .doesNotThrowAnyException();
+    }
+
+    @Test
+    void whenV11SigningCertificateIsRevoked_thenValidationFails() throws Exception {
+        List<X509Certificate> checkedCertificates = new ArrayList<>();
+        CertificateRevocationChecker revocationChecker = (certificate, issuerCertificate) -> {
+            checkedCertificates.add(certificate);
+            if (checkedCertificates.size() == 2) {
+                throw new CertificateRevokedException(certificate, new IllegalStateException("revoked"));
+            }
+            return List.of();
+        };
+        var revocationCheckingValidator = AuthTokenValidators.getDefaultAuthTokenValidatorBuilder()
+            .withCertificateRevocationChecker(revocationChecker)
+            .build();
+
+        assertThatThrownBy(() -> revocationCheckingValidator.validate(validV11AuthToken, VALID_CHALLENGE_NONCE))
+            .isInstanceOf(AuthTokenParseException.class)
+            .hasMessage("Signing certificate trust or revocation validation failed")
+            .hasCauseInstanceOf(CertificateRevokedException.class);
+
+        assertThat(checkedCertificates).containsExactly(
+            CertificateLoader.decodeCertificateFromBase64(validV11AuthToken.unverifiedCertificate()),
+            CertificateLoader.decodeCertificateFromBase64(
+                validV11AuthToken.unverifiedSigningCertificates().getFirst().getCertificate())
+        );
     }
 
     @Test

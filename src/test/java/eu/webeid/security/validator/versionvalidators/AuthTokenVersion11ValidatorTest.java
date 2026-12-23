@@ -139,7 +139,7 @@ class AuthTokenVersion11ValidatorTest {
     }
 
     @Test
-    void whenSigningCertificateChainValidationFails_thenValidationFails() throws Exception {
+    void whenSigningCertificateTrustValidationFails_thenValidationFails() throws Exception {
         WebEidAuthToken token = mock(WebEidAuthToken.class);
         when(token.format()).thenReturn("web-eid:1.1");
 
@@ -181,7 +181,7 @@ class AuthTokenVersion11ValidatorTest {
 
             assertThatThrownBy(() -> spyValidator.validate(token, "nonce"))
                 .isInstanceOf(AuthTokenParseException.class)
-                .hasMessage("Signing certificate chain validation failed");
+                .hasMessage("Signing certificate trust or revocation validation failed");
         }
     }
 }
