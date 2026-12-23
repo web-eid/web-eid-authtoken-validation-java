@@ -4,6 +4,7 @@
 
 package eu.webeid.example.config;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -13,7 +14,7 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties(prefix = "web-eid-auth-token")
-public record WebEidAuthTokenProperties(WebEidAuthTokenValidation validation) {
+public record WebEidAuthTokenProperties(@Valid @NotNull WebEidAuthTokenValidation validation) {
 
     public record WebEidAuthTokenValidation(
         @NotBlank
