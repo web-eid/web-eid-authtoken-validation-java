@@ -3,12 +3,11 @@
 
 package eu.webeid.example.security;
 
-import com.fasterxml.jackson.core.JacksonException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectReader;
 import eu.webeid.example.security.ajax.AjaxAuthenticationFailureHandler;
 import eu.webeid.example.security.ajax.AjaxAuthenticationSuccessHandler;
 import eu.webeid.security.authtoken.WebEidAuthToken;
+import eu.webeid.security.exceptions.AuthTokenException;
+import eu.webeid.security.validator.AuthTokenValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -28,16 +27,20 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import java.io.IOException;
+import java.io.StringWriter;
 
 public class WebEidAjaxLoginProcessingFilter extends AbstractAuthenticationProcessingFilter {
     private static final Logger LOG = LoggerFactory.getLogger(WebEidAjaxLoginProcessingFilter.class);
-    private static final ObjectReader OBJECT_READER = new ObjectMapper().readerFor(WebEidAuthToken.class);
+
+    private final AuthTokenValidator authTokenValidator;
 
     public WebEidAjaxLoginProcessingFilter(
         String defaultFilterProcessesUrl,
-        AuthenticationManager authenticationManager
+        AuthenticationManager authenticationManager,
+        AuthTokenValidator authTokenValidator
     ) {
         super(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, defaultFilterProcessesUrl));
+        this.authTokenValidator = authTokenValidator;
         this.setAuthenticationManager(authenticationManager);
         this.setAuthenticationSuccessHandler(new AjaxAuthenticationSuccessHandler());
         this.setAuthenticationFailureHandler(new AjaxAuthenticationFailureHandler());
@@ -70,10 +73,12 @@ public class WebEidAjaxLoginProcessingFilter extends AbstractAuthenticationProce
         }
     }
 
-    private static WebEidAuthToken parseWebEidAuthToken(HttpServletRequest request) {
+    private WebEidAuthToken parseWebEidAuthToken(HttpServletRequest request) {
         try {
-            return OBJECT_READER.readValue(request.getReader());
-        } catch (JacksonException e) {
+            StringWriter authToken = new StringWriter();
+            request.getReader().transferTo(authToken);
+            return authTokenValidator.parse(authToken.toString());
+        } catch (AuthTokenException e) {
             throw new BadCredentialsException("Unable to parse the Web eID authentication token", e);
         } catch (IOException e) {
             throw new AuthenticationServiceException("I/O error while reading the Web eID authentication token", e);

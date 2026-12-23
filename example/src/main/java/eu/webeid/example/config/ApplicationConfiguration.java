@@ -9,6 +9,7 @@ import eu.webeid.example.security.WebEidChallengeNonceFilter;
 import eu.webeid.example.security.WebEidMobileAuthInitFilter;
 import eu.webeid.example.security.ui.WebEidLoginPageGeneratingFilter;
 import eu.webeid.security.challenge.ChallengeNonceGenerator;
+import eu.webeid.security.validator.AuthTokenValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
@@ -57,6 +58,7 @@ public class ApplicationConfiguration {
         ObjectProvider<ITemplateEngine> templateEngineProvider,
         WebEidMobileProperties webEidMobileProperties,
         WebEidAuthTokenProperties webEidAuthTokenProperties,
+        AuthTokenValidator authTokenValidator,
         CsrfConfigurationProperties csrfConfig,
         ServerProperties serverConfig
     ) throws Exception {
@@ -84,7 +86,8 @@ public class ApplicationConfiguration {
                 .anyRequest().authenticated()
             )
             .authenticationProvider(webEidAuthenticationProvider)
-            .addFilterBefore(new WebEidAjaxLoginProcessingFilter("/auth/login", authConfig.getAuthenticationManager()), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new WebEidAjaxLoginProcessingFilter("/auth/login", authConfig.getAuthenticationManager(),
+                authTokenValidator), UsernamePasswordAuthenticationFilter.class)
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .logout(l -> l.deleteCookies(StringUtils.defaultIfBlank(serverConfig.getServlet().getSession().getCookie().getName(), "JSESSIONID"))
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
