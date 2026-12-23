@@ -11,23 +11,30 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 
+import java.io.Serial;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 public class WebEidAuthentication extends PreAuthenticatedAuthenticationToken implements Authentication {
 
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     private final String idCode;
-    private final transient String signingCertificate;
-    private final transient List<SupportedSignatureAlgorithm> supportedSignatureAlgorithms;
+    private final String signingCertificate;
+    private final List<SupportedSignatureAlgorithm> supportedSignatureAlgorithms;
 
     private WebEidAuthentication(String principalName, String idCode, String signingCertificate, List<SupportedSignatureAlgorithm> supportedSignatureAlgorithms, List<GrantedAuthority> authorities) {
         super(principalName, idCode, authorities);
         this.idCode = idCode;
         this.signingCertificate = signingCertificate;
-        this.supportedSignatureAlgorithms = supportedSignatureAlgorithms;
+        this.supportedSignatureAlgorithms = supportedSignatureAlgorithms != null
+            ? new ArrayList<>(supportedSignatureAlgorithms)
+            : null;
     }
 
     public static Authentication fromCertificate(X509Certificate userCertificate, @Nullable UnverifiedSigningCertificate signingCertificate, List<GrantedAuthority> authorities) throws CertificateEncodingException {
