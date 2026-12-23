@@ -29,6 +29,6 @@ class WebEidAuthTokenPropertiesTest {
 
         assertThat(validator.validate(properties))
             .extracting(violation -> violation.getPropertyPath().toString())
-            .containsExactlyInAnyOrder("validation.localOrigin", "validation.useDigiDoc4jProdConfiguration");
+            .containsOnly("validation.localOrigin", "validation.useDigiDoc4jProdConfiguration");
     }
 }

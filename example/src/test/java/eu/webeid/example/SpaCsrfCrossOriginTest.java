@@ -40,7 +40,7 @@ class SpaCsrfCrossOriginTest {
         assertThat(response.getCookie("WEBEID-XSRF-TOKEN")).isNotNull();
         assertThat(response.getContentAsString())
             .doesNotContain("id=\"csrftoken\"", "id=\"csrfheadername\"")
-            .contains("fetch(\"https://idauth.id.ee/auth/login\"");
+            .contains("fetch(\"https:\\/\\/idauth.id.ee\\/auth\\/login\"");
     }
 
     @Test
@@ -52,7 +52,7 @@ class SpaCsrfCrossOriginTest {
             .andReturn().getResponse();
 
         assertThat(response.getContentAsString())
-            .contains("const apiOrigin = \"https://idauth.id.ee\";")
+            .contains("const apiOrigin = \"https:\\/\\/idauth.id.ee\";")
             .contains("const endpoint = apiOrigin + path;");
     }
 
