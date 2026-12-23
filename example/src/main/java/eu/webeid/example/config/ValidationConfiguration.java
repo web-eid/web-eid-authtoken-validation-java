@@ -3,9 +3,14 @@
 
 package eu.webeid.example.config;
 
-import java.util.Map;
-import java.util.Set;
-import javax.security.auth.x500.X500Principal;
+import eu.webeid.example.security.SessionBackedChallengeNonceStore;
+import eu.webeid.security.challenge.ChallengeNonceGenerator;
+import eu.webeid.security.challenge.ChallengeNonceGeneratorBuilder;
+import eu.webeid.security.challenge.ChallengeNonceStore;
+import eu.webeid.security.exceptions.JceException;
+import eu.webeid.security.validator.AuthTokenValidator;
+import eu.webeid.security.validator.AuthTokenValidatorBuilder;
+import jakarta.servlet.http.HttpSession;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,14 +20,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import eu.webeid.security.challenge.ChallengeNonceGenerator;
-import eu.webeid.security.challenge.ChallengeNonceGeneratorBuilder;
-import eu.webeid.security.challenge.ChallengeNonceStore;
-import eu.webeid.security.exceptions.JceException;
-import eu.webeid.security.validator.AuthTokenValidator;
-import eu.webeid.security.validator.AuthTokenValidatorBuilder;
 
-import jakarta.servlet.http.HttpSession;
+import javax.security.auth.x500.X500Principal;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -36,6 +35,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Configuration
 public class ValidationConfiguration {
@@ -117,13 +118,13 @@ public class ValidationConfiguration {
     }
 
     @Bean
-    public AuthTokenValidator validator(YAMLConfig yamlConfig) {
+    public AuthTokenValidator validator(WebEidAuthTokenProperties authTokenProperties) {
         try {
-            AuthTokenValidatorBuilder authTokenValidatorBuilder = new AuthTokenValidatorBuilder().withSiteOrigin(URI.create(yamlConfig.getLocalOrigin()))
+            AuthTokenValidatorBuilder authTokenValidatorBuilder = new AuthTokenValidatorBuilder().withSiteOrigin(URI.create(authTokenProperties.validation().localOrigin()))
                 // For non-EstEID certificates, use withAllowedCertificatePolicies() or explicitly enable
                 // allowUnlistedIssuers(true).
                 .withTrustedCertificateAuthorities(loadTrustedCACertificatesFromCerFiles())
-                .withTrustedCertificateAuthorities(loadTrustedCACertificatesFromTrustStore(yamlConfig));
+                .withTrustedCertificateAuthorities(loadTrustedCACertificatesFromTrustStore(authTokenProperties));
 
             if (!activeProfile.equals("prod")) {
                 ESTEID_TEST_DOCUMENT_POLICIES.forEach(authTokenValidatorBuilder::withAllowedCertificatePolicies);
@@ -157,7 +158,7 @@ public class ValidationConfiguration {
         return caCertificates.toArray(X509Certificate[]::new);
     }
 
-    X509Certificate[] loadTrustedCACertificatesFromTrustStore(YAMLConfig yamlConfig) {
+    X509Certificate[] loadTrustedCACertificatesFromTrustStore(WebEidAuthTokenProperties authTokenProperties) {
         List<X509Certificate> caCertificates = new ArrayList<>();
 
         try (InputStream is = ValidationConfiguration.class.getResourceAsStream(CERTS_RESOURCE_PATH + activeProfile + "/" + TRUSTED_CERTIFICATES_JKS)) {
@@ -165,8 +166,14 @@ public class ValidationConfiguration {
                 LOG.info("Truststore file {} not found for {} profile", TRUSTED_CERTIFICATES_JKS, activeProfile);
                 return new X509Certificate[0];
             }
+
+            String trustStorePassword = authTokenProperties.validation().trustStorePassword();
+            if (trustStorePassword == null || trustStorePassword.isBlank()) {
+                throw new IllegalStateException("Truststore password must be configured because truststore exists for profile '" + activeProfile + "'.");
+            }
+
             KeyStore keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-            keystore.load(is, yamlConfig.getTrustStorePassword().toCharArray());
+            keystore.load(is, trustStorePassword.toCharArray());
             Enumeration<String> aliases = keystore.aliases();
             while (aliases.hasMoreElements()) {
                 String alias = aliases.nextElement();
@@ -179,7 +186,4 @@ public class ValidationConfiguration {
 
         return caCertificates.toArray(X509Certificate[]::new);
     }
-
-
-
 }

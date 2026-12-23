@@ -5,8 +5,6 @@ package eu.webeid.example.web.rest;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import eu.webeid.example.security.ajax.AjaxAuthenticationSuccessHandler.AuthSuccessDTO;
-import eu.webeid.example.service.dto.ChallengeDTO;
-import eu.webeid.security.challenge.ChallengeNonceGenerator;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,18 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("auth")
-public class ChallengeController {
-
-    private final ChallengeNonceGenerator challengeNonceGenerator;
-
-    public ChallengeController(ChallengeNonceGenerator challengeNonceGenerator) {
-        this.challengeNonceGenerator = challengeNonceGenerator;
-    }
-
-    @GetMapping("challenge")
-    public ChallengeDTO challenge() {
-        return new ChallengeDTO(challengeNonceGenerator.generateAndStoreNonce().getBase64EncodedNonce());
-    }
+public class AuthenticationController {
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("user")
